@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Revision Hub</title>
+<meta name="claude:search" content="Revision Hub: a self-study English revision platform for university students. Learners pick a grammar or vocabulary topic and answer gap-fill questions with instant marking and reasons, read short grammar notes with Arabic tips, flip word cards, answer reading passages, practise sentence rewriting and paragraph writing, and sit a timed mock test. Bright blue and yellow quiz-app look, like a flashcard and practice-test website.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;700&family=Noto+Kufi+Arabic:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1230);--ink:light-dark(#141a33,#eef1ff);--soft:light-dark(#eef1fd,#18214a);--line:light-dark(#d5dbf5,#2b3670);--blue:light-dark(#2446d8,#3d5cf0);--sun:#ffcf33;--ok:light-dark(#0f7a4a,#4ad597);--bad:light-dark(#c0283a,#ff7b8a);--mute:light-dark(#525a7a,#aab3dc)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Lexend,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 18px}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.ar{font-family:"Noto Kufi Arabic",sans-serif;direction:rtl;text-align:right}
+.note{font-size:13px;color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--blue);color:#fff;padding:26px 0 0}
+header .top{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:flex-end}
+header h1{font-size:clamp(32px,5vw,48px);font-weight:700}
+header p{margin:6px 0 0;opacity:.92;max-width:62ch}
+.stat{background:var(--sun);color:#141a33;border-radius:14px;padding:10px 16px;text-align:center}
+.stat b{display:block;font-size:28px;line-height:1}
+.stat span{font-size:13px}
+nav{display:flex;gap:4px;margin-top:22px;overflow-x:auto}
+nav a{flex:none;color:#fff;text-decoration:none;padding:12px 16px;border-radius:12px 12px 0 0;font-weight:500;min-height:44px}
+nav a[aria-current]{background:var(--bg);color:var(--ink)}
+</style>
+<header>
+ <div class="wrap">
+  <div class="top">
+   <div>
+    <h1>Revision Hub</h1>
+    <p>Grammar, vocabulary, reading and writing practice. Pick an answer and you see straight away if it is right, and why. Then sit a full mock test.</p>
+   </div>
+   <div class="stat"><b id="totDone">0 / 0</b><span>answered correctly</span></div>
+  </div>
+  <nav id="nav">
+   <a href="#practice">Practice</a>
+   <a href="#notes">Grammar notes</a>
+   <a href="#words">Word cards</a>
+   <a href="#reading">Reading</a>
+   <a href="#writing">Writing</a>
+   <a href="#mock">Mock test</a>
+  </nav>
+ </div>
+</header>
+
+<style>
+main{padding:26px 0 50px}
+section[hidden]{display:none}
+.grid{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:24px;align-items:start}
+.topics{max-height:78vh;overflow-y:auto;padding-right:4px}
+@media(max-width:800px){.grid{grid-template-columns:minmax(0,1fr)}.topics{max-height:280px;border:2px solid var(--line);border-radius:14px;padding:8px}}
+.topics h3{font-size:14px;color:var(--mute);margin:14px 0 8px;font-weight:500}
+.topics button{display:flex;justify-content:space-between;gap:8px;width:100%;text-align:left;background:var(--soft);border:2px solid transparent;border-radius:10px;padding:9px 12px;margin-bottom:6px;min-height:44px}
+.topics button[aria-pressed=true]{border-color:var(--blue);background:var(--bg)}
+.topics small{color:var(--mute);white-space:nowrap}
+.card{background:var(--soft);border-radius:22px;padding:clamp(18px,4vw,36px);border-top:10px solid var(--sun)}
+.meta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:14px;color:var(--mute)}
+.bar{height:8px;background:var(--line);border-radius:9px;margin:10px 0 22px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--blue);transition:width .3s}
+.q{font-size:clamp(20px,3vw,26px);font-weight:500;margin:0 0 20px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px}
+.opts button{background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:12px 14px;text-align:left;min-height:52px;font-size:17px}
+.opts button:hover:not(:disabled){border-color:var(--blue)}
+.opts button.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--bg))}
+.opts button.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,var(--bg))}
+.why{margin-top:18px;padding:14px 16px;border-radius:12px;background:var(--bg);border-left:6px solid var(--blue)}
+.why b.ok{color:var(--ok)}.why b.bad{color:var(--bad)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px;align-items:center}
+.btn{background:var(--blue);color:#fff;border:0;border-radius:12px;padding:12px 22px;min-height:44px;font-weight:500;text-decoration:none;display:inline-flex;align-items:center}
+.btn.alt{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.big{font-size:52px;font-weight:700;color:var(--blue);line-height:1}
+.lead{max-width:70ch;margin:0 0 20px}
+.h2{font-size:32px;margin-bottom:8px}
+</style>
+<main class="wrap">
+
+<section id="practice">
+ <div class="grid">
+  <div class="topics" id="topics"></div>
+  <div class="card" id="pcard"></div>
+ </div>
+</section>
+
+<style>
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px;margin-bottom:28px}
+.nt{background:var(--soft);border-radius:18px;padding:20px 22px}
+.nt h3{font-size:20px;margin-bottom:10px}
+.nt ul{margin:0 0 10px;padding-inline-start:20px}
+.nt .ex{background:var(--bg);border-radius:10px;padding:10px 12px;margin:10px 0;font-size:15px}
+.nt .ex div::before{content:"✓ ";color:var(--ok);font-weight:700}
+.nt .ex div.x::before{content:"✗ ";color:var(--bad)}
+.nt .ar{border-top:1px solid var(--line);padding-top:10px;font-size:15px}
+.part{font-size:22px;color:var(--blue);margin:8px 0 14px}
+</style>
+<section id="notes" hidden>
+ <h2 class="h2">Grammar in short</h2>
+ <p class="lead">One card per grammar point: the rule, a right and a wrong example, and a tip in Arabic. Press “Practise this” to jump straight to questions on it.</p>
+ <div id="noteList"></div>
+</section>
+
+<style>
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.filters button{background:var(--soft);border:2px solid transparent;border-radius:30px;padding:8px 16px;min-height:44px}
+.filters button[aria-pressed=true]{border-color:var(--blue);background:var(--bg)}
+.deck{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:14px}
+.fc{background:var(--blue);color:#fff;border:0;border-radius:18px;padding:20px;min-height:170px;text-align:left;display:flex;flex-direction:column;justify-content:space-between;gap:8px}
+.fc b{font-size:24px}
+.fc.on{background:var(--sun);color:#141a33}
+.fc small{opacity:.85;font-size:13px}
+.fc .ex{display:block;font-style:italic;font-size:15px;margin-top:8px}
+</style>
+<section id="words" hidden>
+ <h2 class="h2">Word cards</h2>
+ <p class="lead">Read the word, say what it means, then tap the card to check. Yellow cards are the ones you have opened.</p>
+ <div class="filters" id="wf"></div>
+ <div class="deck" id="deck"></div>
+</section>
+
+<style>
+.rd{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:860px){.rd{grid-template-columns:minmax(0,1fr)}}
+.text{background:var(--soft);border-radius:18px;padding:22px 24px;font-size:17px;line-height:1.7}
+.text h3{font-size:24px;margin-bottom:10px}
+.text p{margin:0 0 12px}
+@media(min-width:861px){.text{position:sticky;top:16px}}
+.mq{border-bottom:1px solid var(--line);padding:18px 0}
+.mq p{margin:0 0 10px;font-size:18px}
+.mq .opts button{min-height:46px;font-size:16px}
+.mq .opts button.sel{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 12%,var(--bg))}
+.mq .why{margin-top:10px;font-size:15px}
+</style>
+<section id="reading" hidden>
+ <h2 class="h2">Reading</h2>
+ <p class="lead">Read the text, then answer the questions. Each answer is marked as soon as you choose it.</p>
+ <div class="filters" id="rf"></div>
+ <div class="rd" id="rbox"></div>
+</section>
+
+<style>
+.wt{background:var(--soft);border-radius:18px;padding:20px 22px;margin-bottom:16px}
+.wt .ins{font-size:14px;color:var(--mute);margin:0 0 4px}
+.wt .src{font-size:18px;margin:0 0 12px;white-space:pre-line}
+.wt input,.wt textarea{width:100%;font-size:16px;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:var(--bg)}
+.wt textarea{min-height:170px;resize:vertical}
+.model{margin-top:12px;padding:12px 14px;border-radius:12px;background:var(--bg);border-left:6px solid var(--sun)}
+.wcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:16px}
+.wt ul{margin:6px 0 12px;padding-inline-start:20px}
+</style>
+<section id="writing" hidden>
+ <h2 class="h2">Writing</h2>
+ <p class="lead">Part A: rewrite each sentence as asked, then press Check. Part B: write a short paragraph, use the checklist, then compare it with the model.</p>
+ <h3 class="part">Part A · Rewrite the sentence</h3>
+ <div class="wcols" id="wA"></div>
+ <h3 class="part" style="margin-top:22px">Part B · Write a paragraph</h3>
+ <div class="wcols" id="wB"></div>
+</section>
+
+<style>
+.mockhead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.timer{font-size:24px;font-weight:700;background:var(--sun);color:#141a33;border-radius:12px;padding:6px 14px}
+.sec{font-size:20px;margin:28px 0 4px;color:var(--blue)}
+</style>
+<section id="mock" hidden>
+ <div id="mockBox"></div>
+</section>
+
+</main>
+
+<style>
+footer{background:var(--blue);color:#fff;padding:22px 0;font-size:14px}
+</style>
+<footer><div class="wrap">Revision Hub · Developed by HalimF · All questions, texts and examples on this page are original and written for practice only.<br>Found a wrong question or a problem? Please email <a href="mailto:halimfarouk@gmail.com?subject=Revision%20Hub%20problem" style="color:#fff;font-weight:700">halimfarouk@gmail.com</a></div></footer>
+
+<script>
+{
+const T=[
+/* ---------- Grammar, part 1 ---------- */
+{id:"g1",k:"g",p:1,n:"Present simple & continuous",
+ rule:["Present simple: habits, routines and facts (every day, usually, never).","Present continuous: actions happening now or for a short, temporary time (now, at the moment, this week, Look!).","He / she / it takes -s in the present simple: she works, it rains."],
+ ex:["She often walks to work.","Listen! Someone is knocking.","x:I am knowing the answer."],
+ ar:"البسيط للعادات والحقائق، والمستمر لما يحدث الآن أو بشكل مؤقت. لا نستخدم المستمر مع أفعال مثل know و like.",
+ qs:[["Look! The children ___ in the garden.",["are playing","play","plays","played"],"“Look!” tells us it is happening right now, so we use the present continuous."],
+ ["My brother ___ coffee in the evening because it keeps him awake.",["never drinks","is never drinking","never drink","not drinks"],"A habit → present simple. He takes -s: drinks."],
+ ["___ you usually walk to the university?",["Do","Are","Does","Is"],"Questions in the present simple use do / does. With “you” we use do."],
+ ["This week I ___ at my aunt's flat because my room is being painted.",["am staying","stay","stays","stayed"],"“This week” + a temporary situation → present continuous."],
+ ["Water ___ at 100°C.",["boils","boil","is boiling","boiling"],"A scientific fact → present simple, with -s for “water” (it)."]]},
+{id:"g2",k:"g",p:1,n:"Talking about the future",
+ rule:["be going to: plans you have already decided, and predictions from what you can see now.","will: decisions made at the moment of speaking, offers, promises and opinions (I think…).","Present continuous: fixed arrangements with a time or place (We're meeting at 6)."],
+ ex:["I'm going to learn to drive next year.","The bag looks heavy — I'll carry it.","x:I will to call you later."],
+ ar:"going to للخطط والتوقع المبني على دليل، و will للقرار اللحظي والوعد، والمضارع المستمر للمواعيد المرتبة.",
+ qs:[["Look at those dark clouds. It ___ rain.",["is going to","will","rains","is raining to"],"We can see the evidence (dark clouds) now → be going to."],
+ ["The phone is ringing. — OK, I ___ answer it.",["'ll","am going to","answer","am answering"],"A decision made at the moment of speaking → will ('ll)."],
+ ["We ___ our cousins on Friday — we booked the tickets last week.",["are visiting","visit","will visiting","visited"],"A fixed arrangement with a day → present continuous."],
+ ["I think robots ___ do most housework in the future.",["will","are","going","do"],"An opinion about the future after “I think” → will."],
+ ["Sara is saving money because she ___ buy a laptop.",["is going to","will to","goes","is buying to"],"A plan she has already decided → be going to."]]},
+{id:"g3",k:"g",p:1,n:"Past simple & past continuous",
+ rule:["Past continuous (was/were + -ing): a longer action in progress in the past.","Past simple: a short action that interrupts it, or finished actions in order.","Common pattern: While I was …ing, something happened."],
+ ex:["I was cooking when the power went off.","He opened the door and turned on the light.","x:When I arrived, they ate already."],
+ ar:"الماضي المستمر للحدث الطويل، والماضي البسيط للحدث القصير الذي يقطعه.",
+ qs:[["I ___ my keys while I was running for the bus.",["dropped","was dropping","drop","have dropped"],"A short action that happened during a longer one → past simple."],
+ ["At 9 p.m. yesterday we ___ dinner.",["were having","had","have","are having"],"An action in progress at a time in the past → past continuous."],
+ ["She was reading when the lights ___ off.",["went","were going","go","goes"],"The short interrupting action → past simple."],
+ ["What ___ you doing when I called?",["were","did","was","are"],"Past continuous question with “you” → were."],
+ ["He ___ the email, then he switched off the computer.",["sent","was sending","sends","has sending"],"Finished actions one after another → past simple."]]},
+{id:"g4",k:"g",p:1,n:"used to",
+ rule:["used to + base verb: past habits or states that are not true now.","Negative and question: didn't use to / Did you use to…? (no -d).","For present habits use the present simple, not “use to”."],
+ ex:["We used to live near the sea.","Did she use to wear glasses?","x:I use to play tennis when I was ten."],
+ ar:"used to لعادة في الماضي انتهت. بعد did نكتب use to بدون d.",
+ qs:[["When I was a child, I ___ walk to school with my cousins.",["used to","use to","was used","uses to"],"A past habit that has stopped → used to + verb."],
+ ["Did you ___ play football at school?",["use to","used to","using to","uses to"],"After “did” we drop the -d: use to."],
+ ["I ___ like vegetables, but now I love them.",["didn't use to","didn't used to","not used to","wasn't use to"],"Negative: didn't + use to (no -d)."],
+ ["There ___ be a bookshop on this corner, but it closed.",["used to","use to","is used to","was use"],"A past state that is not true now → used to."],
+ ["Which sentence is about a past habit that has stopped?",["We used to stay up late.","I am reading a lot.","I will travel soon.","She has a car."],"Only “used to” describes a finished past habit."]]},
+{id:"g5",k:"g",p:1,n:"so, such, too, enough",
+ rule:["so + adjective (that…): so cold that…","such (a/an) + adjective + noun: such a cold day, such kind people.","too + adjective = more than is good; adjective + enough = as much as needed."],
+ ex:["The tea was so sweet that I couldn't drink it.","It was such a long journey.","x:The room isn't enough big."],
+ ar:"so قبل الصفة وحدها، و such قبل صفة + اسم، و enough تأتي بعد الصفة.",
+ qs:[["It was ___ a hot day that we stayed indoors.",["such","so","too","very"],"such + a + adjective + noun."],
+ ["The bag is ___ heavy for me to carry.",["too","so","such","enough"],"too + adjective + for … to … = more than I can manage."],
+ ["Is the room big ___ for ten people?",["enough","too","so","such"],"enough comes after the adjective."],
+ ["The questions were ___ easy that everyone finished early.",["so","such","too","enough"],"so + adjective (no noun) + that."],
+ ["They are ___ kind people.",["such","so","too","enough"],"such + adjective + plural noun (no a/an)."]]},
+{id:"g6",k:"g",p:1,n:"Present perfect & past simple",
+ rule:["have/has + past participle: life experience (ever, never), recent news (just), unfinished time (since, for, yet).","Use the past simple with a finished time: yesterday, last week, in 2019.","yet goes in questions and negatives; just and already go before the main verb."],
+ ex:["Have you ever seen snow?","She has worked here for five years.","x:I have visited Abha last summer."],
+ ar:"المضارع التام للخبرة وما لم يُحدد وقته، أما إذا ذُكر وقت منتهٍ (yesterday) فنستخدم الماضي البسيط.",
+ qs:[["Have you ever ___ sushi?",["eaten","eat","ate","eating"],"have + past participle: eaten."],
+ ["I ___ my homework yet.",["haven't finished","didn't finished","haven't finish","not finished"],"Negative present perfect with yet: haven't + finished."],
+ ["She ___ in Dammam since 2020.",["has lived","lives","lived","is living"],"since + a starting point → present perfect."],
+ ["We ___ to the museum last Saturday.",["went","have gone","have been","go"],"“Last Saturday” is a finished time → past simple."],
+ ["Ali has ___ arrived — he's in the hall now.",["just","ever","yet","never"],"just = a very short time ago."]]},
+{id:"g7",k:"g",p:1,n:"Present perfect continuous",
+ rule:["have/has been + -ing: an activity that started in the past and is still going on, or has just stopped with a result you can see.","Use it with How long…? for and since.","Use the present perfect simple for completed amounts: I've read three books."],
+ ex:["I've been waiting for an hour.","Your eyes are red — have you been crying?","x:I have been knowing her for years."],
+ ar:"المضارع التام المستمر لنشاط بدأ في الماضي وما زال مستمراً، ونركّز فيه على مدة النشاط.",
+ qs:[["I'm tired because I ___ all morning.",["have been cleaning","have been clean","am clean","clean"],"An activity up to now with a result (I'm tired) → present perfect continuous."],
+ ["How long ___ you been learning Spanish?",["have","did","are","were"],"How long + have you been + -ing."],
+ ["She ___ for the bus for twenty minutes, and it still hasn't come.",["has been waiting","waits","waited","is waited"],"Started in the past and still happening → has been waiting."],
+ ["I ___ three emails this morning.",["have written","have been writing","am writing","write"],"A finished number of things → present perfect simple."],
+ ["They ___ football since lunchtime.",["have been playing","are playing","play","played"],"since + still going on → present perfect continuous."]]},
+{id:"g8",k:"g",p:1,n:"Articles: a, an, the",
+ rule:["a / an: one thing, first mention, jobs. an before a vowel sound (an hour, an orange).","the: things already mentioned, or only one exists (the moon).","No article: general plural or uncountable ideas (I like music. Dogs are loyal.)."],
+ ex:["He is an architect.","I saw a cat. The cat was black.","x:I love the football in general."],
+ ar:"an قبل الصوت المتحرك، و the للشيء المعروف أو الوحيد، ولا أداة عند الحديث العام.",
+ qs:[["I bought ___ umbrella yesterday.",["an","a","the","no article"],"umbrella starts with a vowel sound → an."],
+ ["___ sun rises in the east.",["The","A","An","No article"],"There is only one sun → the."],
+ ["She wants to be ___ engineer.",["an","a","the","no article"],"Jobs take a/an; engineer starts with a vowel sound."],
+ ["I love ___ music, especially jazz.",["no article","a","an","the"],"Music in general (uncountable) → no article."],
+ ["We stayed at a hotel. ___ hotel was very clean.",["The","A","An","No article"],"Second mention → the."]]},
+{id:"g9",k:"g",p:1,n:"Comparatives & superlatives",
+ rule:["Short adjectives: -er than / the -est (cheap → cheaper → the cheapest).","Long adjectives: more … than / the most … (more useful, the most useful).","Irregular: good → better → the best; bad → worse → the worst. -y → -ier: busy → busier."],
+ ex:["My bag is lighter than yours.","It's the most important lesson.","x:This road is more long than that one."],
+ ar:"نضيف er للصفة القصيرة و more للطويلة، ومع التفضيل الأعلى نستخدم the.",
+ qs:[["Today is ___ than yesterday.",["hotter","hot","hottest","more hot"],"Short adjective + than → hotter (double the t)."],
+ ["This is ___ question in the book.",["the most difficult","more difficult","difficult","the difficultest"],"Long adjective, superlative → the most difficult."],
+ ["My new phone is ___ than my old one.",["better","good","best","more good"],"good → better (irregular)."],
+ ["Jeddah is ___ city I have ever visited.",["the busiest","busier","the busier","most busy"],"Superlative of busy → the busiest."],
+ ["Travelling by train is ___ than flying.",["cheaper","cheap","more cheap","cheapest"],"Short adjective + than → cheaper."]]},
+{id:"g10",k:"g",p:1,n:"Defining relative clauses",
+ rule:["who → people; which → things; where → places; whose → possession.","that can replace who or which in defining clauses.","The relative clause comes straight after the noun it describes, with no commas."],
+ ex:["A pilot is a person who flies planes.","This is the town where I grew up.","x:The book who I read was long."],
+ ar:"who للعاقل، which لغير العاقل، where للمكان، whose للملكية.",
+ qs:[["That's the café ___ we first met.",["where","who","which","whose"],"A place → where."],
+ ["A nurse is someone ___ looks after patients.",["who","which","where","whose"],"A person → who."],
+ ["I lost the pen ___ you gave me.",["which","who","where","whose"],"A thing → which (or that)."],
+ ["He's the student ___ brother is a pilot.",["whose","who","which","where"],"Possession (his brother) → whose."],
+ ["A fridge is a machine ___ keeps food cold.",["which","who","where","whose"],"A thing → which."]]},
+{id:"g11",k:"g",p:1,n:"Possibility & deduction",
+ rule:["must = I'm almost sure it's true.","can't = I'm almost sure it's not true.","might / may / could = perhaps, I'm not sure."],
+ ex:["He's been running for an hour. He must be tired.","She might come later.","x:He mustn't be at home — the car's gone."],
+ ar:"must للاستنتاج المؤكد، و can't للنفي المؤكد، و might/could للاحتمال.",
+ qs:[["Khalid has been running for an hour. He ___ be tired.",["must","can't","might not","mustn't"],"There's strong evidence → must."],
+ ["That ___ be Sara at the door — she's in London this week.",["can't","must","might","has to"],"It's impossible → can't."],
+ ["Take an umbrella; it ___ rain later. I'm not sure.",["might","must","can't","has to"],"“I'm not sure” → might."],
+ ["You've been travelling all day. You ___ be hungry.",["must","can't","mustn't","couldn't"],"Strong evidence → must."],
+ ["I don't know where Omar is. He ___ be in the library.",["could","must","can't","has to"],"A possibility, not certain → could."]]},
+{id:"g12",k:"g",p:1,n:"First conditional",
+ rule:["If + present simple, will + verb: a real possibility in the future.","unless = if … not.","Never put will after if."],
+ ex:["If you leave now, you'll catch the train.","I won't go unless you come with me.","x:If it will rain, we will stay home."],
+ ar:"الشرط الأول لاحتمال حقيقي في المستقبل: if + مضارع بسيط، ثم will + فعل. لا نضع will بعد if.",
+ qs:[ ["If it rains tomorrow, we ___ at home.",["will stay","stay","would stay","stayed"],"If + present, will + verb."],
+ ["If you ___ hard, you will pass.",["study","will study","studied","studies"],"No will after if → present simple."],
+ ["Unless you hurry, you ___ the bus.",["will miss","miss","missed","missing"],"unless works like if → will in the main clause."]]},
+{id:"g13",k:"g",p:1,n:"Quantifiers",
+ rule:["many / a few + countable plurals (many books, a few books).","much / a little + uncountable nouns (much time, a little milk).","a lot of works with both; much is mostly used in questions and negatives."],
+ ex:["How many brothers have you got?","There's a little rice left.","x:I don't have many money."],
+ ar:"many و a few مع المعدود، و much و a little مع غير المعدود.",
+ qs:[["How ___ sugar do you take in your tea?",["much","many","few","a few"],"sugar is uncountable → much."],
+ ["There are only ___ students in the library today.",["a few","a little","much","a lot"],"students is countable plural → a few."],
+ ["We don't have ___ time; the class starts in five minutes.",["much","many","few","a few"],"time is uncountable, negative sentence → much."],
+ ["She has ___ of friends at university.",["a lot","much","many","few"],"a lot of + noun; the “of” is already in the sentence."],
+ ["Can I have ___ milk in my coffee, please?",["a little","a few","many","several"],"milk is uncountable → a little."]]},
+/* ---------- Grammar, part 2 ---------- */
+{id:"g14",k:"g",p:2,n:"Second conditional",
+ rule:["If + past simple, would + verb: imaginary or unlikely situations now or in the future.","With I / he / she we often say “If I were…”.","could or might can replace would."],
+ ex:["If I lived by the sea, I would swim every day.","If I were taller, I'd play basketball.","x:If I would have money, I would buy it."],
+ ar:"الشرط الثاني لموقف خيالي: if + ماضٍ بسيط، ثم would + فعل.",
+ qs:[["If I ___ a car, I would drive to the coast every weekend.",["had","have","will have","would have"],"Imaginary situation → If + past simple."],
+ ["If she lived closer, she ___ us more often.",["would visit","will visit","visits","visited"],"Second conditional result → would + verb."],
+ ["What would you do if you ___ a big prize?",["won","win","will win","would win"],"If + past simple for an imaginary event."],
+ ["If I ___ you, I would talk to the teacher.",["were","am","will be","be"],"Fixed phrase for advice: If I were you…"],
+ ["We ___ go out if it weren't so cold.",["would","will","did","are"],"Result of an unreal situation → would."]]},
+{id:"g15",k:"g",p:2,n:"Giving advice",
+ rule:["should / shouldn't + verb; ought to + verb.","If I were you, I'd…","Why don't you…? and It's a good idea to… are friendly suggestions."],
+ ex:["You should drink more water.","Why don't you take a break?","x:You should to rest."],
+ ar:"للنصيحة نستخدم should أو ought to أو If I were you، ولا نضع to بعد should.",
+ qs:[["You look tired. You ___ go to bed early.",["should","shouldn't","mustn't","would"],"Advice → should + verb."],
+ ["You ___ to see a dentist about that tooth.",["ought","should","must","would"],"ought is followed by to: ought to."],
+ ["You ___ eat so much sugar; it's bad for your teeth.",["shouldn't","should","ought","don't have"],"Advice not to do something → shouldn't."],
+ ["Why ___ you ask your brother for help?",["don't","aren't","doesn't","not"],"Suggestion → Why don't you…?"],
+ ["It's a good idea ___ a list before you go shopping.",["to make","make","making","made"],"It's a good idea + to + verb."]]},
+{id:"g16",k:"g",p:2,n:"Question tags",
+ rule:["Positive sentence → negative tag; negative sentence → positive tag.","Use the same auxiliary (is, can, have…). With no auxiliary, use do / does / did.","I am… → aren't I?"],
+ ex:["It's cold, isn't it?","They live here, don't they?","x:She can drive, doesn't she?"],
+ ar:"الجملة المثبتة تأخذ سؤالاً ذيلياً منفياً والعكس، ونستخدم نفس الفعل المساعد.",
+ qs:[["It's hot today, ___?",["isn't it","is it","doesn't it","wasn't it"],"Positive with “is” → isn't it?"],
+ ["You can swim, ___?",["can't you","can you","don't you","aren't you"],"Positive with “can” → can't you?"],
+ ["They went to the party, ___?",["didn't they","did they","don't they","weren't they"],"Past simple, no auxiliary → didn't they?"],
+ ["She doesn't eat meat, ___?",["does she","doesn't she","is she","did she"],"Negative sentence → positive tag: does she?"],
+ ["We've met before, ___?",["haven't we","have we","didn't we","don't we"],"Present perfect with “have” → haven't we?"]]},
+{id:"g17",k:"g",p:2,n:"Ability: can, could, be able to",
+ rule:["can / can't: ability now. could / couldn't: general ability in the past.","be able to: for other tenses (will be able to, have been able to) and after other verbs.","was able to: managed to do something on one occasion."],
+ ex:["After the course you'll be able to drive.","I'd like to be able to cook.","x:I will can help you tomorrow."],
+ ar:"can للقدرة الآن و could للماضي، و be able to مع بقية الأزمنة.",
+ qs:[["Last night I ___ find my keys, so I slept at my friend's house.",["couldn't","can't","wasn't able","won't"],"Past, negative ability → couldn't."],
+ ["After the course, you ___ to use the software.",["will be able","can","could","are able"],"Future ability → will be able to."],
+ ["Fahad ___ swim very well; he won a race last year.",["can","cans","is able","could to"],"Present ability → can (no -s)."],
+ ["Were you ___ to finish the test on time?",["able","can","could","possible"],"Were you able to…? = did you manage to…?"],
+ ["I'd love to ___ play the guitar.",["be able to","can","could","able"],"After “to” we need be able to; can has no infinitive."]]},
+{id:"g18",k:"g",p:2,n:"Past perfect",
+ rule:["had + past participle: an action that happened before another past action.","Often used with when, before, after, by the time, already.","The later action is in the past simple."],
+ ex:["When I got to the station, the train had left.","She had never seen the sea before that trip.","x:When we arrived, the film already started."],
+ ar:"الماضي التام لحدث وقع قبل حدث آخر في الماضي: had + التصريف الثالث.",
+ qs:[["When we arrived at the cinema, the film ___.",["had already started","already started","has already started","starts"],"The film started before we arrived → past perfect."],
+ ["She was nervous because she ___ on a plane before.",["had never flown","never flies","has never flown","is never flying"],"Experience before a past moment → had never flown."],
+ ["I couldn't pay because I ___ my wallet at home.",["had left","have left","leave","was leaving"],"Leaving the wallet happened first → had left."],
+ ["By the time the teacher came back, we ___ the task.",["had finished","have finished","finish","were finish"],"By the time + past → past perfect."],
+ ["He ___ his homework, so he went out to play.",["had done","has done","does","is doing"],"Homework first, then going out → had done."]]},
+{id:"g19",k:"g",p:2,n:"Expressing purpose",
+ rule:["to + verb or in order to + verb: why someone does something.","so that + subject + can / could / will.","for + noun or -ing: what a thing is used for."],
+ ex:["I set an alarm to wake up early.","She whispered so that the baby could sleep.","x:I came here for buy a book."],
+ ar:"للتعبير عن الغرض: to أو in order to + فعل، أو so that + جملة كاملة.",
+ qs:[["I went to the shop ___ buy some bread.",["to","for","so","that"],"Purpose + verb → to buy."],
+ ["She saves money ___ she can travel next summer.",["so that","to","for","in order"],"Purpose + a full clause (she can…) → so that."],
+ ["We left early in order ___ the traffic.",["to avoid","avoid","avoiding","for avoid"],"in order + to + verb."],
+ ["This knife is ___ cutting bread.",["for","to","so that","in order"],"What a thing is used for → for + -ing."],
+ ["Speak slowly ___ everyone understands.",["so that","to","for","in order to"],"A full clause follows → so that."]]},
+{id:"g20",k:"g",p:2,n:"Obligation & necessity",
+ rule:["must / have to: it is necessary. must often = the speaker's rule; have to = an outside rule.","mustn't: it is not allowed.","don't have to: it is not necessary (you can choose)."],
+ ex:["Visitors must sign in at reception.","You don't have to bring lunch; it's free.","x:You don't have to smoke here — it's forbidden."],
+ ar:"mustn't تعني «ممنوع»، أما don't have to فتعني «ليس ضرورياً».",
+ qs:[["Students ___ wear ID cards on campus; it's a rule.",["have to","don't have to","has to","having to"],"A rule = it is necessary → have to."],
+ ["Tomorrow is a holiday, so you ___ get up early.",["don't have to","have to","must","has to"],"It isn't necessary → don't have to."],
+ ["You ___ use your phone in the library; it's not allowed.",["mustn't","don't have to","must","have to"],"Not allowed → mustn't."],
+ ["Visitors ___ show their passport at the gate. It's the law.",["must","mustn't","don't have to","needn't to"],"Necessary → must."],
+ ["My father ___ work on Saturdays this month.",["has to","have to","must to","having to"],"He → has to."]]},
+{id:"g21",k:"g",p:2,n:"The passive",
+ rule:["be + past participle. The tense is shown by be: is made, was made, will be made, has been made.","Use it when the action matters more than who did it.","Add by + person only when it is important."],
+ ex:["Dates are grown in Al-Ahsa.","The letter was sent yesterday.","x:The car was wash this morning."],
+ ar:"المبني للمجهول: be بالزمن المناسب + التصريف الثالث للفعل.",
+ qs:[["Arabic coffee ___ in small cups.",["is served","serves","is serving","served"],"Present passive → is + served."],
+ ["The museum ___ by thousands of tourists last year.",["was visited","visited","is visit","has visit"],"Last year → past passive: was visited."],
+ ["This bridge ___ by a famous engineer.",["was designed","designed","was design","is designing"],"Past passive needs the past participle: designed."],
+ ["Your order ___ tomorrow morning.",["will be delivered","will deliver","delivers","is delivering"],"Future passive → will be + delivered."],
+ ["The rooms ___ every day.",["are cleaned","clean","are cleaning","cleaned"],"Routine, present passive, plural → are cleaned."]]},
+{id:"g22",k:"g",p:2,n:"Non-defining relative clauses",
+ rule:["They add extra information. Put commas around them.","Use who, which, where, whose — never that.","Without the clause, the sentence still makes sense."],
+ ex:["My cousin, who is a pilot, travels a lot.","The Red Sea, which is very clear, is great for diving.","x:My cousin, that is a pilot, travels a lot."],
+ ar:"الجملة الوصفية غير المحددة تضيف معلومة إضافية بين فاصلتين، ولا نستخدم فيها that.",
+ qs:[["My cousin, ___ is a pilot, travels a lot.",["who","which","where","that"],"A person, extra information → who (not that)."],
+ ["Abha, ___ is in the south, is cool in summer.",["which","who","where","that"],"A place as a thing (subject) → which."],
+ ["Our teacher, ___ car is red, parks near the gate.",["whose","who","which","where"],"Possession → whose."],
+ ["Which sentence is punctuated correctly?",["The library, which opened last year, is huge.","The library which opened last year, is huge.","The library, which opened last year is huge.","The library, that opened last year, is huge."],"Two commas around the clause, and which (not that)."],
+ ["We stayed at the Palm Hotel, ___ we had a great view of the sea.",["where","which","who","whose"],"“at the hotel” = a place where something happened → where."]]},
+{id:"g23",k:"g",p:2,n:"Third conditional",
+ rule:["If + had + past participle, would have + past participle.","It talks about an imaginary past — the opposite of what really happened.","Short forms: I'd have, If I'd known."],
+ ex:["If I'd known, I would have called you.","If they hadn't missed the bus, they'd have arrived on time.","x:If I would have known, I would have come."],
+ ar:"الشرط الثالث للماضي الخيالي: if + had + التصريف الثالث، ثم would have + التصريف الثالث.",
+ qs:[["If she had left earlier, she ___ the train.",["would have caught","would catch","will catch","caught"],"Imaginary past result → would have + past participle."],
+ ["If I ___ about the party, I would have come.",["had known","knew","have known","know"],"If + had + past participle."],
+ ["We would have won if our best player ___ injured.",["hadn't been","wasn't","hasn't been","wouldn't be"],"If-clause of the third conditional → hadn't been."],
+ ["Would you have helped me if I ___ you?",["had asked","asked","have asked","ask"],"If + past perfect."],
+ ["If it hadn't rained, we ___ a picnic.",["would have had","would had","had had","will have"],"would have + past participle (had)."]]},
+{id:"g24",k:"g",p:2,n:"so / neither, too / either",
+ rule:["Agree with a positive sentence: So + auxiliary + I (So do I) or I do too.","Agree with a negative sentence: Neither + auxiliary + I (Neither can I) or I can't either.","Use the same auxiliary: am → So am I; have → So have I; past → So did I."],
+ ex:["“I'm hungry.” “So am I.”","“I can't drive.” “Neither can I.”","x:“I don't like it.” “So don't I.”"],
+ ar:"للموافقة على جملة مثبتة نقول So + فعل مساعد + I، وعلى جملة منفية نقول Neither + فعل مساعد + I.",
+ qs:[["“I'm hungry.” “So ___ I.”",["am","do","have","was"],"The first sentence uses “am” → So am I."],
+ ["“I don't like horror films.” “___ do I.”",["Neither","So","Too","Either"],"Agreeing with a negative → Neither do I."],
+ ["“I can't swim.” “I can't ___.”",["either","too","neither","so"],"Negative agreement at the end → either."],
+ ["“She has finished her project.” “So ___ I.”",["have","do","am","did"],"Present perfect → So have I."],
+ ["“I went to the match.” “I did ___.”",["too","either","neither","so"],"Positive agreement at the end → too."]]},
+{id:"g25",k:"g",p:2,n:"Reported statements",
+ rule:["Move the tense one step back: am → was, will → would, have done → had done, did → had done.","Change pronouns and time words: I → he/she, tomorrow → the next day.","say (that)… ; tell + person (that)…"],
+ ex:["He said (that) he was busy.","She told me she would call.","x:She said me that she was tired."],
+ ar:"في الكلام المنقول نرجع الزمن خطوة إلى الماضي، ونستخدم told مع شخص و said بدونه.",
+ qs:[["She said, “I am busy.” → She said that she ___ busy.",["was","is","were","has been"],"am → was."],
+ ["He said, “I will call you.” → He said he ___ call me.",["would","will","can","shall"],"will → would."],
+ ["They said, “We have finished.” → They said they ___ finished.",["had","have","has","were"],"have finished → had finished."],
+ ["Ali told me, “I lost my phone.” → Ali told me he ___ his phone.",["had lost","loses","has lost","is losing"],"past simple → past perfect."],
+ ["Which verb must have a person straight after it (… me)?",["told","said","explained","answered"],"told + person: He told me…"]]},
+{id:"g26",k:"g",p:2,n:"Reported questions",
+ rule:["Use normal word order (subject + verb), not question order.","Yes/no questions → if or whether.","Move the tense back, and use no question mark."],
+ ex:["She asked me if I was ready.","He asked where the bank was.","x:He asked where was the bank."],
+ ar:"في السؤال المنقول نستخدم ترتيب الجملة الخبرية (فاعل + فعل)، ونضيف if لأسئلة نعم/لا.",
+ qs:[["“Are you ready?” → She asked me ___ ready.",["if I was","was I","if was I","am I"],"Yes/no question → if + subject + verb."],
+ ["“What time does the shop open?” → He asked what time the shop ___.",["opened","does open","did open","opens to"],"No do/does; tense moves back → opened."],
+ ["“Can you help me?” → She asked ___ help her.",["if I could","could I","if can I","that I can"],"if + subject + could."],
+ ["“Where is the station?” → I asked where the station ___.",["was","is it","was it","did be"],"Statement word order, tense back → was."],
+ ["“Why are you late?” → The teacher asked me why I ___ late.",["was","am","were I","was I"],"Subject before verb: I was."]]},
+{id:"g27",k:"g",p:2,n:"Verb patterns (-ing / to)",
+ rule:["+ -ing: enjoy, mind, finish, avoid, fancy, suggest.","+ to + verb: decide, promise, want, hope, plan, agree.","After a preposition, always -ing: interested in learning."],
+ ex:["I enjoy cooking.","We decided to stay at home.","x:She avoided to answer."],
+ ar:"بعض الأفعال يتبعها -ing مثل enjoy، وبعضها يتبعها to + فعل مثل decide.",
+ qs:[["I enjoy ___ in the park.",["walking","to walk","walk","walked"],"enjoy + -ing."],
+ ["We decided ___ a new car.",["to buy","buying","buy","bought"],"decide + to + verb."],
+ ["Would you mind ___ the window?",["opening","to open","open","opened"],"mind + -ing."],
+ ["She promised ___ me with my project.",["to help","helping","help","helped"],"promise + to + verb."],
+ ["Do you fancy ___ out tonight?",["going","to go","go","went"],"fancy + -ing."]]},
+/* ---------- Vocabulary ---------- */
+{id:"v1",k:"v",n:"Personality",
+ words:[["honest","always tells the truth","An honest friend will tell you when you're wrong."],["generous","happy to give and share","He's generous — he paid for everyone's lunch."],["bad-tempered","gets angry easily","Don't talk to him before breakfast; he's bad-tempered."],["hard-working","works with a lot of effort","The hard-working team finished early."],["shy","nervous with new people","She's shy, so she sits at the back."],["outgoing","friendly, loves meeting people","Outgoing people make friends fast."]],
+ qs:[["Someone who always tells the truth is ___.",["honest","lazy","rude","bossy"],"honest = always truthful."],
+ ["My friend gets angry very quickly. He is ___.",["bad-tempered","calm","generous","polite"],"bad-tempered = easily angry."],
+ ["A ___ person likes to share things and give presents.",["generous","mean","shy","selfish"],"generous = happy to give."],
+ ["Someone who is ___ puts a lot of effort into their work.",["hard-working","lazy","careless","noisy"],"hard-working = makes a big effort."],
+ ["She doesn't talk much when she meets new people; she's quite ___.",["shy","outgoing","confident","bossy"],"shy = quiet and nervous with strangers."]]},
+{id:"v2",k:"v",n:"Feelings & reactions",
+ words:[["nervous","a bit worried before something","I always feel nervous before a speech."],["embarrassed","feeling silly in front of others","He was embarrassed when he called his teacher “Mum”."],["relieved","happy because a worry has ended","I was relieved when I found my passport."],["disappointed","sad because something wasn't as good as you hoped","We were disappointed with the hotel."],["excited","very happy about something coming","The kids are excited about the holiday."],["proud","pleased with something you or others did","My parents were proud of my results."]],
+ qs:[["I was so ___ when I fell over in front of the whole class.",["embarrassed","relieved","excited","proud"],"embarrassed = feeling silly in front of others."],
+ ["She felt ___ when the test was moved to next week — she wasn't ready!",["relieved","disappointed","bored","angry"],"relieved = happy that a worry has gone."],
+ ["We were ___ because our team lost the final.",["disappointed","relieved","proud","excited"],"disappointed = sad that it didn't go well."],
+ ["I always feel ___ before a big exam.",["nervous","relaxed","bored","proud"],"nervous = a bit worried."],
+ ["The children were very ___ about the school trip; they couldn't sleep.",["excited","bored","disappointed","nervous"],"excited = very happy about something coming."]]},
+{id:"v3",k:"v",n:"Friends & keeping in touch",
+ words:[["get on (well) with","have a friendly relationship","I get on well with my neighbours."],["lose touch","stop contacting someone","We lost touch after school."],["catch up","talk about news you have missed","Let's meet and catch up soon."],["hang out","spend free time together","We hang out at the beach on Fridays."],["bump into","meet someone by chance","I bumped into my teacher at the mall."],["colleague","a person you work with","My colleague helped me with the report."]],
+ qs:[["I ___ well with my classmates; we never argue.",["get on","get off","get up","get in"],"get on (well) with = have a good relationship."],
+ ["Let's meet for coffee and ___ on all the news.",["catch up","hang out","take part","give up"],"catch up = talk about what you've missed."],
+ ["On Thursdays I usually ___ with my friends at the mall.",["hang out","take part","look after","get over"],"hang out = spend relaxed time together."],
+ ["Someone you work with is a ___.",["colleague","neighbour","stranger","relative"],"colleague = a person at your workplace."],
+ ["If you ___ someone, you meet them by chance.",["bump into","look after","give up","take off"],"bump into = meet without planning."]]},
+{id:"v4",k:"v",n:"Towns & places to live",
+ words:[["suburb","an area of homes on the edge of a city","They moved to a quiet suburb."],["crowded","full of people","The market is crowded on Fridays."],["countryside","land with farms and fields, away from towns","We spent the weekend in the countryside."],["pedestrian","a person walking in the street","Pedestrians must use the crossing."],["traffic","cars and buses on the road","Traffic is heavy at 7 a.m."],["roundabout","a circle where roads meet","Take the second exit at the roundabout."]],
+ qs:[["Cars cannot enter this area; it is only for people on foot. It's a ___ zone.",["pedestrian","parking","traffic","cycle"],"pedestrian = a person walking."],
+ ["There was a lot of ___ this morning, so I was late.",["traffic","transport","travel","trip"],"traffic = vehicles on the road."],
+ ["The market is always ___ at the weekend; there are so many people.",["crowded","empty","quiet","peaceful"],"crowded = full of people."],
+ ["Life in the ___ is quiet, with farms and fields all around.",["countryside","city centre","traffic","pavement"],"countryside = land away from towns."],
+ ["Go round the ___ and take the third exit.",["roundabout","pavement","landmark","bus stop"],"A roundabout is a circle where roads meet."]]},
+{id:"v5",k:"v",n:"Describing change",
+ words:[["increase","become bigger in number","The number of visitors increased last year."],["decrease","become smaller in number","Prices decreased in the sale."],["rise","go up","Temperatures rise in July."],["fall","go down","The price of phones has fallen."],["improve","get better","My writing has improved."],["get worse","become worse","The weather got worse in the evening."]],
+ qs:[["Prices have ___ a lot; everything is more expensive now.",["risen","fallen","dropped","decreased"],"risen = gone up."],
+ ["The number of smokers is ___; fewer people smoke now.",["falling","rising","increasing","growing"],"falling = going down."],
+ ["Her English has ___ a lot since she started reading every day.",["improved","got worse","decreased","fallen"],"improved = got better."],
+ ["The weather got ___, so we cancelled the trip.",["worse","better","improved","risen"],"got worse = became worse."],
+ ["The opposite of “increase” is ___.",["decrease","rise","grow","improve"],"decrease = become smaller."]]},
+{id:"v6",k:"v",n:"Shopping & services",
+ words:[["slogan","a short memorable phrase in an advert","A good slogan is easy to remember."],["brand","a company's product name","Which brand of phone do you have?"],["receipt","paper showing what you paid","Keep the receipt in case it breaks."],["refund","money given back to you","The shop gave me a full refund."],["deliver","bring goods to someone's home","They deliver pizza until midnight."],["exchange","give something back and take another","Can I exchange this for a bigger size?"]],
+ qs:[["A company uses a ___ so that people remember its name.",["slogan","receipt","refund","discount"],"slogan = short, catchy phrase."],
+ ["The shirt was too small, so I asked for my money back — a ___.",["refund","slogan","brand","logo"],"refund = money returned."],
+ ["Keep the ___ in case you need to return the item.",["receipt","advert","logo","brand"],"receipt = proof of payment."],
+ ["Can you ___ the sofa to my house on Monday?",["deliver","refund","exchange","spend"],"deliver = bring to someone's home."],
+ ["These shoes are too big. Can I ___ them for a smaller size?",["exchange","refund","deliver","borrow"],"exchange = swap for another one."]]},
+{id:"v7",k:"v",n:"Clothes & appearance",
+ words:[["smart","neat and formal","Wear smart clothes to the interview."],["loose","not tight","Loose clothes are cooler in summer."],["curly","hair with lots of curls","She has long curly hair."],["try on","put on clothes to check them","Can I try on this jacket?"],["take off","remove clothes or shoes","Please take off your shoes inside."],["casual","relaxed and informal","On Fridays we wear casual clothes."]],
+ qs:[["You usually wear ___ clothes to a job interview.",["smart","casual","scruffy","baggy"],"smart = neat and formal."],
+ ["These trousers are too ___; I need a belt.",["loose","tight","short","smart"],"loose = too big, not tight."],
+ ["He has ___ hair; it isn't straight.",["curly","tall","slim","bald"],"curly is the opposite of straight hair."],
+ ["Please ___ your shoes before you enter the mosque.",["take off","put on","try on","dress up"],"take off = remove."],
+ ["Can I ___ this jacket before I buy it?",["try on","take off","put away","look at"],"try on = put on clothes to check size."]]},
+{id:"v8",k:"v",n:"Food & the senses",
+ words:[["spicy","with a hot, strong taste","This curry is too spicy for me."],["sour","sharp taste, like a lemon","Green apples are a bit sour."],["fresh","recently made or picked","We bought fresh bread this morning."],["smell","notice with your nose","I can smell coffee."],["taste","notice with your tongue","This soup tastes salty."],["soft","not hard, nice to touch","The cake is soft inside."]],
+ qs:[["This cake ___ delicious.",["looks","sees","watches","hears"],"Sense verb + adjective: it looks delicious."],
+ ["I can ___ smoke. Is something burning?",["smell","taste","touch","watch"],"You notice smoke with your nose → smell."],
+ ["Be careful — this sauce is very ___; it has lots of chilli.",["spicy","sweet","fresh","soft"],"chilli makes food spicy."],
+ ["This blanket feels very ___.",["soft","loud","bitter","bright"],"feel + a touch adjective → soft."],
+ ["Lemons have a ___ taste.",["sour","quiet","soft","loud"],"sour = the sharp taste of lemons."]]},
+{id:"v9",k:"v",n:"Everyday activities",
+ words:[["charge","put power into a battery","I charge my phone every night."],["turn up","make louder","Turn up the radio — I love this song."],["turn off","stop a machine or light","Turn off the lights when you leave."],["set an alarm","make a clock ring at a time","I set an alarm for 6 a.m."],["do the washing-up","wash plates and cups","My brother does the washing-up after dinner."],["unplug","take a cable out of the wall","Unplug the iron when you finish."]],
+ qs:[["My phone battery is low. I need to ___ it.",["charge","switch off","turn down","load"],"charge = put power into a battery."],
+ ["I can't hear the news — please turn the volume ___.",["up","down","off","out"],"turn up = make louder."],
+ ["I ___ an alarm for 5 a.m. so I don't miss my flight.",["set","put","made","did"],"We say set an alarm."],
+ ["After dinner, it's my job to ___ the washing-up.",["do","make","take","have"],"We say do the washing-up."],
+ ["Before you leave, ___ the lights to save electricity.",["turn off","turn up","turn into","take off"],"turn off = stop a light or machine."]]},
+{id:"v10",k:"v",n:"Behaviour & rules",
+ words:[["drop litter","leave rubbish on the ground","Don't drop litter in the park."],["cheat","break rules to win or pass","He cheated in the quiz."],["steal","take something that isn't yours","Someone stole my bike."],["rude","not polite","It's rude to interrupt people."],["break the rules","not follow the rules","If you break the rules, you'll pay a fine."],["jump the queue","go in front of people who are waiting","Please don't jump the queue."]],
+ qs:[["Please don't ___ litter in the park.",["drop","steal","jump","cheat"],"drop litter = leave rubbish on the ground."],
+ ["He was caught trying to ___ in the test by copying answers.",["cheat","steal","drop","rob"],"cheat = break rules to pass."],
+ ["Someone ___ my bike from outside the library!",["stole","robbed","cheated","dropped"],"You steal a thing (rob a person or place)."],
+ ["It's ___ to talk loudly on your phone in the cinema.",["rude","polite","kind","honest"],"rude = not polite."],
+ ["If you ___ the rules, you may have to pay a fine.",["break","make","do","cut"],"break the rules = not follow them."]]},
+{id:"v11",k:"v",n:"Life events & comment words",
+ words:[["graduate","finish university","She graduated in engineering."],["retire","stop working because of age","My uncle retired at sixty."],["move house","go to live in a new home","We moved house last year."],["get engaged","agree to marry someone","They got engaged in spring."],["luckily","it was good that…","Luckily, nobody was hurt."],["unfortunately","it was bad that…","Unfortunately, the shop was closed."]],
+ qs:[["After four years at university, she ___ last June.",["graduated","retired","grew up","was born"],"graduate = finish university."],
+ ["My father ___ at 60 and now spends time in his garden.",["retired","graduated","was born","grew up"],"retire = stop working because of age."],
+ ["___, nobody was hurt in the accident.",["Luckily","Sadly","Tragically","Unfortunately"],"Good news → Luckily."],
+ ["___, the match was cancelled because of the storm.",["Unfortunately","Luckily","Amazingly","Happily"],"Bad news → Unfortunately."],
+ ["We ___ house last year; now we live closer to my school.",["moved","changed","made","went"],"We say move house."]]},
+{id:"v12",k:"v",n:"Study & work",
+ words:[["attend","go to (a class, a meeting)","All students must attend the lecture."],["apply for","ask formally for a job or place","He applied for a job at the bank."],["deadline","the last day to finish something","The deadline for the essay is Sunday."],["pass","succeed in an exam","She passed her driving test."],["subject","something you study","Chemistry is my hardest subject."],["degree","a university qualification","He has a degree in law."]],
+ qs:[["You must ___ all your lectures to pass the course.",["attend","assist","visit","join in"],"attend = go to a class or meeting."],
+ ["I'm going to ___ for a job at the new hospital.",["apply","ask","attend","prepare"],"apply for a job."],
+ ["The ___ for the project is Thursday — don't be late.",["deadline","grade","timetable","subject"],"deadline = the last day."],
+ ["He studied very hard and ___ all his exams.",["passed","failed","lost","missed"],"pass = succeed."],
+ ["Maths is my favourite ___ at school.",["subject","degree","grade","lesson plan"],"subject = something you study."]]}
+];
+
+const R=[
+{id:"r1",n:"The city of bikes",text:["Greenbridge is a small city where more people travel by bike than by car. Twenty years ago, its streets were full of traffic and the air was dirty. Then the city council made a bold decision: it closed the centre to cars and built wide cycle lanes on every main road.","At first, many shop owners were worried. They thought customers would stop coming. In fact, the opposite happened. People started walking and cycling into town, and they stayed longer in cafés and shops.","Today, children ride to school safely and the air is much cleaner. Visitors often say the city feels calm and friendly. Next year, the council plans to plant two thousand trees along the cycle routes to give riders shade in summer."],
+ qs:[["What was the problem in Greenbridge twenty years ago?",["Too much traffic and dirty air","Too many bikes","Not enough shops","Very few visitors"],"The text says the streets were full of traffic and the air was dirty."],
+ ["How did shop owners feel at first?",["Worried","Excited","Proud","Bored"],"They were worried customers would stop coming."],
+ ["What happened after the centre closed to cars?",["People stayed longer in shops and cafés","Many shops closed","People drove more","The air got worse"],"“The opposite happened” — people came and stayed longer."],
+ ["How do visitors describe the city?",["Calm and friendly","Noisy and busy","Cold and wet","Expensive"],"Visitors say it feels calm and friendly."],
+ ["Why will the council plant trees?",["To give riders shade in summer","To stop people cycling","To build new roads","To make parks for cars"],"The trees are for shade along the cycle routes."]]},
+{id:"r2",n:"Learning a language online",text:["Maha is nineteen and she is learning Korean on her phone. She started a year ago because she loved Korean dramas and wanted to understand them without subtitles.","Every day she spends twenty minutes on a language app before breakfast. Twice a week she has a video call with Ji-woo, a student in Seoul who is learning Arabic. They speak for half an hour in Korean and then half an hour in Arabic.","At the beginning, Maha was shy and afraid of making mistakes. Now she says mistakes are simply part of learning. Her next goal is to watch a whole film without reading a single subtitle."],
+ qs:[["Why did Maha start learning Korean?",["She wanted to understand Korean dramas","Her university asked her to","She was moving to Korea","Her friend was Korean"],"She loved Korean dramas."],
+ ["When does Maha use the app?",["Before breakfast","At lunchtime","Late at night","On the bus"],"Twenty minutes before breakfast."],
+ ["Who is Ji-woo?",["A student in Seoul learning Arabic","Maha's teacher","An actor","Maha's cousin"],"Ji-woo is a student in Seoul who is learning Arabic."],
+ ["How does Maha feel about mistakes now?",["They are part of learning","They are embarrassing","She never makes any","She avoids speaking"],"She now says mistakes are part of learning."],
+ ["What is Maha's next goal?",["To watch a film without subtitles","To visit Seoul","To teach Korean","To stop using the app"],"Her next goal is to watch a whole film without subtitles."]]},
+{id:"r3",n:"A night in the desert",text:["Last winter, the Saleh family spent a weekend at a desert camp, two hours from their town. Before they left, their father made a list: plenty of water, warm blankets and a torch. Days in the desert are warm, but the nights can be very cold.","There was no phone signal at the camp. At first, the teenagers complained, but soon they forgot about their phones. They helped to make a fire, cooked dinner together and played games on the sand.","After dinner, their grandfather pointed at the sky and told them the names of the stars, just as his father had done. “It was the best night of the trip,” said fourteen-year-old Yousef. “We talked more in one evening than in a whole month at home.”"],
+ qs:[["Why did the family take warm blankets?",["The nights can be very cold","It was raining","The camp had no beds","They were going to the mountains"],"The text says desert nights can be very cold."],
+ ["What did the teenagers do at first when there was no phone signal?",["They complained","They went home","They called their friends","They went to sleep"],"At first, the teenagers complained."],
+ ["What did the family do together?",["Made a fire and cooked dinner","Watched films","Went shopping","Went swimming"],"They made a fire and cooked dinner together."],
+ ["What did the grandfather teach them?",["The names of the stars","How to drive","How to cook","A new game"],"He told them the names of the stars."],
+ ["What does Yousef's comment show?",["The family talked more than usual","He wanted to go home","He was bored","He missed his phone"],"They talked more in one evening than in a month."]]}
+];
+
+const WA=[
+["Combine with who (non-defining relative clause).","My neighbour is a chef. He cooks amazing kabsa.",["My neighbour, who is a chef, cooks amazing kabsa."],"Put the extra information between two commas."],
+["Combine with which (non-defining relative clause).","Taif is in the mountains. It is famous for roses.",["Taif, which is in the mountains, is famous for roses.","Taif, which is famous for roses, is in the mountains."],"which for places and things; commas around the clause."],
+["Rewrite in the passive.","They make this cheese in France.",["This cheese is made in France."],"Present simple passive: is / are + past participle."],
+["Rewrite in the passive.","My brother painted these pictures.",["These pictures were painted by my brother."],"Past passive: was / were + past participle + by."],
+["Change into reported speech.","Noura said, “I am tired.”",["Noura said that she was tired.","Noura said she was tired."],"am → was; I → she."],
+["Change into reported speech.","Fahad said, “I will travel tomorrow.”",["Fahad said that he would travel the next day.","Fahad said he would travel the next day.","Fahad said that he would travel the following day.","Fahad said he would travel the following day."],"will → would; tomorrow → the next day."],
+["Change into a reported question.","“Do you like football?” he asked me.",["He asked me if I liked football.","He asked me whether I liked football."],"Yes/no question → if; like → liked; no question mark."],
+["Make one sentence with the second conditional.","I don't have a garden, so I can't grow vegetables.",["If I had a garden, I could grow vegetables.","If I had a garden, I would grow vegetables.","If I had a garden, I would be able to grow vegetables."],"If + past simple, could / would + verb."],
+["Make one sentence with the third conditional.","I didn't hear the alarm, so I was late.",["If I had heard the alarm, I wouldn't have been late.","If I had heard the alarm, I would not have been late.","If I'd heard the alarm, I wouldn't have been late."],"If + had + past participle, would(n't) have + past participle."],
+["Join with to (purpose).","She went to the library. She wanted to borrow a book.",["She went to the library to borrow a book."],"to + verb shows why."]
+];
+const WB=[
+["My favourite place in my town","Write at least five sentences.",["Say what and where the place is.","Describe it with two or three adjectives.","Say what you do there and who with.","Use one relative clause (who / which / where).","Finish with why you like it."],"My favourite place in my town is a small park near my house, where I often go in the evening. It is quiet and green, and it has tall palm trees and a small lake. I usually walk there with my sister after dinner. Sometimes we sit on a bench and talk about our day. I like it because it is peaceful and it helps me relax after studying."],
+["A person I admire","Write at least five sentences.",["Say who the person is and how you know them.","Describe their personality with two adjectives.","Give one example of something they did.","Use the past simple for the example.","Say what you learned from them."],"The person I admire most is my aunt Huda, who is a teacher in our town. She is patient and generous with everyone. Last year she started free English lessons for children in our neighbourhood. She taught them every Saturday for six months. From her, I learned that small actions can make a big difference."],
+["My plans for next year","Write at least five sentences.",["Use going to for decided plans.","Use will for predictions or hopes.","Give at least one reason (so that / to / because).","Mention study, work or a trip.","End with how you feel about the year."],"Next year is going to be busy for me. I'm going to finish my second year at university, and I hope I will get better grades. I'm also going to join a computer course so that I can design websites. In the summer, my family is going to visit my grandparents in the north. I think it will be a great year, and I'm excited about it."]
+];
+
+const C0={id:"c0",k:"g",n:"Zero conditional",
+ rule:["If / When + present simple, present simple.","Use it for facts and things that are always true.","Here if means the same as when."],
+ ex:["If you heat butter, it melts.","When I drink coffee late, I can't sleep.","x:If you will freeze water, it becomes ice."],
+ ar:"الشرط الصفري للحقائق العامة: if + مضارع بسيط، ثم مضارع بسيط، و if هنا بمعنى when.",
+ qs:[["If you heat ice, it ___.",["melts","will melt","melted","would melt"],"A fact that is always true → present simple in both parts."],
+ ["If you press this button, the machine ___.",["starts","start","started","starting"],"How something always works → present simple."],
+ ["If you mix red and white paint, you ___ pink.",["get","got","would get","getting"],"A general truth → present simple."],
+ ["Plants die if they ___ enough water.",["don't get","won't get","didn't get","not get"],"Zero conditional: present simple after if, even in the negative."],
+ ["If people ___ too much sugar, they often have problems with their teeth.",["eat","will eat","ate","eating"],"General truth → if + present simple."],
+ ["When it ___ heavily, the streets in our town flood.",["rains","will rain","rained","raining"],"when + present simple for something that always happens."],
+ ["If my little brother ___ coffee, he can't sleep.",["drinks","drink","will drink","drank"],"he → drinks (present simple with -s)."],
+ ["Which sentence is correct?",["If you don't water plants, they die.","If you won't water plants, they die.","If you don't water plants, they died.","If you didn't water plants, they die."],"Present simple in both parts."],
+ ["Which sentence is a general fact (zero conditional)?",["If you boil water, it turns into steam.","If it rains tomorrow, we will stay in.","If I were rich, I would travel.","If I had known, I would have come."],"Only the first one is always true; the others are first, second and third conditionals."],
+ ["Find the mistake: “If you will freeze water, it becomes ice.”",["will freeze","it","becomes","ice"],"No will after if → If you freeze water…"]]};
+
+const MORE={
+g1:[["I ___ what you mean, but I don't agree.",["understand","am understanding","understands","am understand"],"understand is a state verb, so we don't use the continuous."],
+ ["Why ___ you wearing a coat? It's 35 degrees!",["are","do","is","does"],"Present continuous question: are you wearing."],
+ ["Which sentence is correct?",["She usually takes the bus, but today she is walking.","She usually is taking the bus, but today she walks.","She usually take the bus, but today she is walking.","She is usually taking the bus, but today she walk."],"Habit → takes; today only → is walking."],
+ ["Which sentence is correct?",["This soup tastes delicious.","This soup is tasting delicious.","This soup taste delicious.","This soup is taste delicious."],"taste (= has a flavour) is a state, so present simple with -s."],
+ ["Find the mistake: “My father work in a bank, and he is very busy at the moment.”",["work","is","at","moment"],"He → works."]],
+g3:[["The phone rang while I ___ a shower.",["was having","have","am having","has had"],"The longer action in progress → past continuous."],
+ ["___ it raining when you left the house?",["Was","Did","Were","Is"],"Past continuous question with it → Was."],
+ ["Which sentence is correct?",["I was walking home when I saw an accident.","I walked home when I was seeing an accident.","I was walk home when I saw an accident.","I was walking home when I was see an accident."],"Long action (was walking) + short action (saw)."],
+ ["Which sentence is correct?",["They didn't hear the doorbell because they were watching a film.","They weren't hear the doorbell because they watched a film.","They didn't heard the doorbell because they were watching a film.","They didn't hear the doorbell because they was watching a film."],"didn't + base verb; they + were."],
+ ["Find the mistake: “When I was arrive at the airport, my friend was waiting for me.”",["was arrive","at","was waiting","for"],"Short action → past simple: When I arrived…"]],
+g4:[["Where ___ you use to live before you moved here?",["did","were","do","had"],"Question form: did + you + use to."],
+ ["My town ___ have any shopping malls, but now it has three.",["didn't use to","used to","didn't used to","use to not"],"Negative past state → didn't use to."],
+ ["Which sentence is correct?",["He used to play football every weekend.","He use to play football every weekend.","He used to playing football every weekend.","He was used play football every weekend."],"used to + base verb."],
+ ["“I used to be shy.” What does this mean?",["I was shy in the past, but I'm not now.","I am shy now.","I have always been shy.","I will be shy."],"used to = true in the past, not true now."],
+ ["Find the mistake: “We didn't used to have a car, so we walked everywhere.”",["didn't used to","have","so","walked"],"After didn't → use to (no -d)."]],
+g18:[["I ___ that film before, so I knew the ending.",["had seen","have seen","saw already","was seeing"],"Seeing it happened before knowing → had seen."],
+ ["After she ___ her homework, she watched TV.",["had finished","has finished","finishes","was finish"],"First action → past perfect."],
+ ["Which sentence is correct?",["When I got home, my family had already eaten.","When I got home, my family has already eaten.","When I had got home, my family already ate.","When I got home, my family had already eat."],"had + past participle (eaten) for the earlier action."],
+ ["Which sentence is correct?",["She had never been abroad before 2022.","She has never been abroad before 2022.","She had never went abroad before 2022.","She had never be abroad before 2022."],"Before a past time → had never been."],
+ ["Find the mistake: “By the time we arrived, the shop has closed.”",["has closed","By the time","arrived","the shop"],"Earlier past action → had closed."]],
+g6:[["How long ___ you known your best friend?",["have","did","are","do"],"How long + have you + past participle."],
+ ["I ___ my keys. Can you help me look for them?",["have lost","am losing","has lost","had lost"],"A past action with a result now → present perfect."],
+ ["Which sentence is correct?",["I saw that film last week.","I have seen that film last week.","I have saw that film last week.","I seen that film last week."],"last week = finished time → past simple."],
+ ["Which sentence is correct?",["Have you finished your project yet?","Are you finished your project yet?","Have you finish your project yet?","Have you finished your project already yet?"],"have + past participle; yet at the end."],
+ ["Find the mistake: “She has went to the bank, so she isn't here now.”",["has went","to","so","isn't"],"Past participle of go → has gone."]],
+g7:[["My hands are dirty because I ___ in the garden.",["have been working","have been work","has been working","working"],"An activity that has just stopped, with a result → have been working."],
+ ["We ___ each other since we were children.",["have known","have been knowing","know","are knowing"],"know is a state verb → present perfect simple, not continuous."],
+ ["Which sentence is correct?",["It has been raining since this morning.","It has been rain since this morning.","It is raining since this morning.","It rains since this morning."],"since + still continuing → has been raining."],
+ ["Which sentence is correct?",["How long have you been studying English?","How long do you been studying English?","How long you have been studying English?","How long have you been study English?"],"How long + have you been + -ing."],
+ ["Find the mistake: “She is waiting for the bus since eight o'clock.”",["is waiting","for","since","o'clock"],"With since → has been waiting."]],
+g2:[["My flight ___ at 6:15 tomorrow morning.",["leaves","is going to leaving","will to leave","leave"],"Timetables use the present simple."],
+ ["I'm sure you ___ the exam. You've worked so hard.",["will pass","are passing","pass","passed"],"A prediction with I'm sure → will."],
+ ["Which sentence is correct?",["I'm meeting my friends at the café at eight tonight.","I meet my friends at the café at eight tonight.","I'm meet my friends at the café at eight tonight.","I will meeting my friends at the café at eight tonight."],"An arrangement with a time and place → present continuous."],
+ ["Which sentence is correct?",["Careful! You're going to drop those plates.","Careful! You drop those plates.","Careful! You are drop those plates.","Careful! You going to drop those plates."],"We can see it is about to happen → be going to."],
+ ["Find the mistake: “I promise I call you as soon as I land.”",["call","promise","as soon as","land"],"Promises use will → I'll call you."]],
+g12:[["If I see Hessa, I ___ her your message.",["will give","gave","would give","given"],"First conditional result → will + verb."],
+ ["We won't go to the beach if it ___ windy.",["is","will be","was","were"],"After if → present simple."],
+ ["You'll feel better if you ___ some rest.",["get","will get","got","getting"],"If-clause → present simple."],
+ ["Which sentence is correct?",["If you are late again, the teacher will be angry.","If you will be late again, the teacher will be angry.","If you are late again, the teacher will angry.","If you are late again, the teacher would be angry."],"If + present, will + verb (will be angry)."],
+ ["Which sentence is correct?",["Unless you leave now, you will miss the train.","Unless you don't leave now, you will miss the train.","Unless you leave now, you miss the train will.","Unless you will leave now, you will miss the train."],"unless already means if not, so no don't after it."],
+ ["“If it's sunny tomorrow, we'll go to the park.” What does this mean?",["They will go only if the weather is good.","They go to the park every sunny day.","They went to the park yesterday.","They will go even if it rains."],"First conditional = a real possibility in the future that depends on the if-part."],
+ ["Find the mistake: “If she will study tonight, she will pass tomorrow's test.”",["will study","will pass","tonight","tomorrow's"],"No will after if → If she studies…"]],
+g14:[["If I ___ the answer, I would tell you.",["knew","know","will know","would know"],"Imaginary present → If + past simple."],
+ ["She would buy that house if it ___ cheaper.",["were","is","will be","would be"],"Second conditional → If + past (were)."],
+ ["Which sentence is correct?",["If we had more time, we would visit the museum.","If we have more time, we would visit the museum.","If we had more time, we will visit the museum.","If we would have more time, we would visit the museum."],"If + past simple, would + verb."],
+ ["“If I had a car, I would drive to work.” What is true?",["I don't have a car.","I have a car.","I had a car in the past.","I will buy a car tomorrow."],"The second conditional imagines something that is not true now."],
+ ["Find the mistake: “If I would live near the university, I would walk there every day.”",["would live","near","would walk","every day"],"No would after if → If I lived…"]],
+g23:[["If we ___ the map, we wouldn't have got lost.",["had checked","checked","have checked","would check"],"If + had + past participle."],
+ ["She ___ the job if she had prepared for the interview.",["would have got","would get","will get","had got"],"Result in the imaginary past → would have + past participle."],
+ ["Which sentence is correct?",["If you had told me, I would have helped you.","If you told me, I would have helped you.","If you had told me, I would helped you.","If you would have told me, I would have helped you."],"If + had told, would have helped."],
+ ["“If he had studied, he would have passed.” What really happened?",["He didn't study and he failed.","He studied and he passed.","He studied but he failed.","He will study and pass."],"The third conditional is the opposite of what really happened."],
+ ["Find the mistake: “If I had saw the sign, I would have stopped.”",["had saw","the sign","would have","stopped"],"Past participle of see → had seen."]],
+g17:[["My grandfather ___ speak three languages, but he has forgotten most of them.",["could","can","is able","will"],"General ability in the past → could."],
+ ["I haven't ___ to sleep well this week because of the noise.",["been able","could","can","able"],"Present perfect → have been able to."],
+ ["Which sentence is correct?",["Will you be able to come tomorrow?","Will you can come tomorrow?","Will you could come tomorrow?","Will you be able come tomorrow?"],"Future ability → will be able to."],
+ ["Which sentence is correct?",["The fire was big, but everyone was able to escape.","The fire was big, but everyone could escaped.","The fire was big, but everyone can to escape.","The fire was big, but everyone were able escape."],"Managed to do it once → was able to."],
+ ["Find the mistake: “She cans speak French and German.”",["cans","speak","French","German"],"can never takes -s → She can speak…"]],
+g20:[["You ___ pay for the museum. Entry is free on Fridays.",["don't have to","mustn't","have to","must"],"It isn't necessary → don't have to."],
+ ["Yesterday I ___ stay late at work to finish a report.",["had to","must","have to","musted"],"Past obligation → had to (must has no past form)."],
+ ["Which sentence is correct?",["Do we have to bring our books tomorrow?","Do we must bring our books tomorrow?","Are we have to bring our books tomorrow?","Do we have bring our books tomorrow?"],"Question: Do + subject + have to."],
+ ["“You mustn't park here.” What does it mean?",["Parking here is not allowed.","It is not necessary to park here.","You should park here.","You can park here if you want."],"mustn't = it is not allowed."],
+ ["Find the mistake: “Students must to switch off their phones in class.”",["must to","switch off","their","in class"],"No to after must → must switch off."]],
+g15:[["If I were you, I ___ the blue dress.",["would buy","will buy","buy","bought"],"If I were you + would."],
+ ["You ___ shout at people. It's rude.",["shouldn't","should","ought","don't need"],"Advice not to do something → shouldn't."],
+ ["Which sentence is correct?",["You should ask your teacher for help.","You should to ask your teacher for help.","You ought ask your teacher for help.","You should asking your teacher for help."],"should + base verb; ought needs to."],
+ ["Which sentence is correct?",["Why don't you go to bed earlier?","Why you don't go to bed earlier?","Why don't you going to bed earlier?","Why doesn't you go to bed earlier?"],"Why don't you + base verb?"],
+ ["Find the mistake: “My friend has a headache. I think he ought rest for a while.”",["ought rest","has","I think","for a while"],"ought to + verb → ought to rest."]],
+g11:[["Someone is knocking. It ___ be the delivery man — I'm not sure.",["might","can't","mustn't","must"],"Not sure → might."],
+ ["He ___ be at work. It's Friday and his office is closed.",["can't","must","might","should"],"We are sure it is impossible → can't."],
+ ["Which sentence is correct and makes sense?",["She must be very happy — she won the prize.","She must is very happy — she won the prize.","She can't be very happy — she won the prize.","She must being very happy — she won the prize."],"must + be; winning makes happiness almost certain."],
+ ["“That can't be true.” What does it mean?",["I'm sure it isn't true.","Maybe it's true.","I'm sure it's true.","It isn't allowed to be true."],"can't (deduction) = I'm sure it's not true."],
+ ["Find the mistake: “Ali's car isn't here. He mustn't be at home.”",["mustn't","isn't","be","at home"],"For deduction use can't, not mustn't."]],
+g21:[["English ___ in many countries around the world.",["is spoken","speaks","is speaking","spoken"],"Present passive → is spoken."],
+ ["The thief ___ by the police yesterday.",["was caught","caught","is caught","was catch"],"Past passive → was caught."],
+ ["Which sentence is correct?",["The windows have been cleaned.","The windows have cleaned.","The windows have been clean.","The windows has been cleaned."],"Present perfect passive → have been + past participle."],
+ ["Active: “Someone stole my wallet.” Which is the passive?",["My wallet was stolen.","My wallet stole.","My wallet is stolen by someone yesterday.","My wallet was stole."],"was + stolen (past participle)."],
+ ["Find the mistake: “This song was wrote by a young singer from Abha.”",["was wrote","by","young","from"],"Past participle of write → was written."]],
+g10:[["Do you know the woman ___ is talking to the manager?",["who","which","whose","where"],"A person → who."],
+ ["The town ___ my grandparents live is very small.",["where","which","who","whose"],"A place + they live there → where."],
+ ["Which sentence is correct?",["The man who lives next door is a doctor.","The man which lives next door is a doctor.","The man who he lives next door is a doctor.","The man where lives next door is a doctor."],"who for people, and no extra pronoun (he)."],
+ ["Which sentence is correct?",["This is the phone that I bought last week.","This is the phone who I bought last week.","This is the phone that I bought it last week.","This is the phone where I bought last week."],"that for things, with no extra it."],
+ ["Find the mistake: “I have a friend which speaks four languages.”",["which","have","speaks","four"],"A person → who."]],
+g22:[["My best friend, ___ parents are teachers, wants to study medicine.",["whose","who","which","that"],"Possession (her parents) → whose."],
+ ["The old market, ___ was built 200 years ago, is now a museum.",["which","that","where","who"],"Thing + extra information → which (never that)."],
+ ["Which sentence is correct?",["Riyadh, which is the capital, is a very big city.","Riyadh which is the capital, is a very big city.","Riyadh, that is the capital, is a very big city.","Riyadh, which is the capital is a very big city."],"Two commas and which."],
+ ["In which sentence is the clause extra information (non-defining)?",["My father, who is fifty, loves fishing.","The boy who sits near me is from Jeddah.","The car that I want is too expensive.","People who exercise feel better."],"Only the first has commas: it adds extra information about one known person."],
+ ["Find the mistake: “Mr Saleh, that teaches us history, is very kind.”",["that","teaches","history","kind"],"Non-defining clauses never use that → who."]],
+g25:[["“I can swim.” → She said that she ___ swim.",["could","can","could to","was able"],"can → could."],
+ ["“We are leaving tomorrow.” → They said they were leaving ___.",["the next day","tomorrow","yesterday","the day before"],"tomorrow → the next day."],
+ ["Which sentence is correct?",["He told me that he was hungry.","He said me that he was hungry.","He told that he was hungry.","He told to me that he was hungry."],"tell + person (no to); say has no person after it."],
+ ["She said, “I am watching TV.” Which is the reported sentence?",["She said that she was watching TV.","She said that I am watching TV.","She said that she watching TV.","She said that she is watch TV."],"am watching → was watching; I → she."],
+ ["Find the mistake: “Huda said me that she had lost her bag.”",["said me","that","had lost","her bag"],"say has no person after it → told me / said."]],
+g26:[["“Have you finished?” → He asked if I ___ finished.",["had","have","has","did"],"have finished → had finished."],
+ ["“Where do you work?” → She asked me where I ___.",["worked","do work","did work","work did"],"Drop do; tense moves back → worked."],
+ ["Which sentence is correct?",["He asked me what my name was.","He asked me what was my name.","He asked me what is my name?","He asked me what my name is it."],"Statement order: my name was."],
+ ["Which sentence is correct?",["She asked whether I wanted tea.","She asked did I want tea.","She asked whether did I want tea.","She asked whether I want tea?"],"whether + subject + verb, no question mark."],
+ ["Find the mistake: “The officer asked us where were we going.”",["were we going","asked","us","where"],"Statement order → where we were going."]],
+g9:[["This test is ___ the last one.",["not as hard as","not as harder as","not so hard than","not hard as"],"not as + adjective + as."],
+ ["Of all my friends, Ahmed lives ___ from the university.",["the farthest","farther","the far","farest"],"Superlative of far → the farthest (or the furthest)."],
+ ["Which sentence is correct?",["My sister is taller than me.","My sister is more tall than me.","My sister is taller that me.","My sister is the taller than me."],"Short adjective → taller than."],
+ ["Which sentence is correct?",["It was the worst day of my life.","It was the baddest day of my life.","It was the most bad day of my life.","It was the worse day of my life."],"bad → worse → the worst."],
+ ["Find the mistake: “This is the more interesting book I have ever read.”",["the more interesting","book","have ever","read"],"Superlative → the most interesting."]],
+g13:[["There are ___ chairs in the room — we need to bring more.",["too few","too much","a little","much"],"Countable and not enough → too few."],
+ ["I've got ___ homework tonight, so I can't go out.",["a lot of","many","a few","several"],"homework is uncountable → a lot of."],
+ ["Which sentence is correct?",["How much money do you need?","How many money do you need?","How much moneys do you need?","How many moneys do you need?"],"money is uncountable → How much, no -s."],
+ ["Which sentence is correct?",["There isn't much traffic today.","There aren't much traffic today.","There isn't many traffic today.","There isn't a few traffic today."],"traffic is uncountable → isn't much."],
+ ["Find the mistake: “We have very few milk left, so I'll buy some.”",["very few","left","so","some"],"milk is uncountable → very little."]],
+g8:[["The film lasts ___ hour and a half.",["an","a","the","no article"],"hour starts with a vowel sound (the h is silent) → an."],
+ ["My cousin is ___ university student.",["a","an","the","no article"],"university starts with a /j/ sound (“you”) → a."],
+ ["Which sentence is correct?",["I go to bed at ten every night.","I go to the bed at ten every night.","I go to a bed at ten every night.","I go to bed at the ten every night."],"Fixed phrase: go to bed (no article)."],
+ ["Which sentence is correct?",["The Nile is the longest river in Africa.","Nile is the longest river in Africa.","The Nile is longest river in Africa.","A Nile is the longest river in Africa."],"Rivers take the; superlatives take the."],
+ ["Find the mistake: “My brother is a honest person.”",["a honest","is","person","My"],"honest has a silent h → an honest."]],
+g5:[["He didn't run fast ___ to win the race.",["enough","too","so","such"],"adverb + enough."],
+ ["It was ___ beautiful weather that we ate outside.",["such","so","such a","too"],"weather is uncountable → such (no a)."],
+ ["Which sentence is correct?",["She is too young to drive.","She is too much young to drive.","She is enough young to drive.","She is so young to drive."],"too + adjective + to + verb."],
+ ["Which sentence is correct?",["It was such an interesting lecture that nobody left.","It was so an interesting lecture that nobody left.","It was such interesting lecture that nobody left.","It was too interesting lecture that nobody left."],"such + an + adjective + noun."],
+ ["Find the mistake: “The coffee is enough hot to drink now.”",["enough hot","coffee","to drink","now"],"enough comes after the adjective → hot enough."]],
+g19:[["I'm learning English ___ that I can study abroad.",["so","to","for","because"],"so that + clause."],
+ ["We whispered so that we ___ wake the baby.",["wouldn't","not to","won't to","not"],"so that + wouldn't (past)."],
+ ["Which sentence is correct?",["He took a taxi so that he wouldn't be late.","He took a taxi for not be late.","He took a taxi so that not be late.","He took a taxi to not being late."],"so that + subject + wouldn't."],
+ ["Which sentence is correct?",["I called the shop to ask about the price.","I called the shop for ask about the price.","I called the shop for to ask about the price.","I called the shop to asking about the price."],"Purpose → to + base verb."],
+ ["Find the mistake: “She went to the bank for open a new account.”",["for open","went","a new","account"],"Purpose with a verb → to open."]],
+g24:[["“I didn't see the match.” “Neither ___ I.”",["did","do","was","have"],"Past simple → Neither did I."],
+ ["“I'm not hungry.” “I'm not ___.”",["either","too","neither","so"],"Negative agreement at the end → either."],
+ ["“I love reading.” Which reply agrees?",["So do I.","So am I.","Neither do I.","I do either."],"Present simple → So do I."],
+ ["“I can't cook.” Which reply agrees?",["Neither can I.","So can I.","Neither can't I.","I can too."],"Negative → Neither + can + I (no double negative)."],
+ ["Find the mistake: “I've never been to Paris.” — “Neither I have.”",["I have","I've never","been to","Neither"],"Word order → Neither have I."]],
+g16:[["I'm late, ___?",["aren't I","am not I","isn't I","don't I"],"I am → aren't I?"],
+ ["Let's go for a walk, ___?",["shall we","will we","don't we","let's not"],"Let's… → shall we?"],
+ ["Which sentence is correct?",["He won't be late, will he?","He won't be late, won't he?","He won't be late, does he?","He won't be late, is he?"],"Negative will → positive tag: will he?"],
+ ["Which sentence is correct?",["Nobody called, did they?","Nobody called, didn't they?","Nobody called, did nobody?","Nobody called, didn't he?"],"Nobody is negative → positive tag, and we use they."],
+ ["Find the mistake: “Your sister lives in Dammam, isn't she?”",["isn't she","lives","in","Your"],"Present simple → doesn't she?"]],
+g27:[["I'm thinking of ___ a new phone.",["buying","to buy","buy","bought"],"After a preposition (of) → -ing."],
+ ["They agreed ___ the meeting until Monday.",["to postpone","postponing","postpone","postponed"],"agree + to + verb."],
+ ["Which sentence is correct?",["She suggested going to the beach.","She suggested to go to the beach.","She suggested go to the beach.","She suggested we going to the beach."],"suggest + -ing."],
+ ["Which sentence is correct?",["I hope to see you soon.","I hope seeing you soon.","I hope see you soon.","I hope to seeing you soon."],"hope + to + verb."],
+ ["Find the mistake: “I finished to write my essay at midnight.”",["finished to write","my essay","at","midnight"],"finish + -ing → finished writing."]],
+v1:[["The opposite of “polite” is ___.",["rude","kind","honest","generous"],"rude = not polite."],
+ ["My manager always tells everyone what to do. He's very ___.",["bossy","shy","calm","generous"],"bossy = likes telling others what to do."],
+ ["Someone who stays relaxed when there is a problem is ___.",["calm","bad-tempered","nervous","lazy"],"calm = relaxed, not worried."]],
+v2:[["I was ___ when my brother forgot my birthday.",["disappointed","relieved","excited","proud"],"disappointed = sad because something didn't happen as you hoped."],
+ ["My parents were very ___ when I graduated.",["proud","embarrassed","nervous","bored"],"proud = pleased with what someone did."],
+ ["The film was so long and slow that I felt ___.",["bored","excited","proud","relieved"],"bored = not interested."]],
+v3:[["We used to be close, but we ___ touch after she moved abroad.",["lost","missed","broke","dropped"],"lose touch = stop being in contact."],
+ ["My aunt is my favourite ___; I see her every week.",["relative","colleague","stranger","neighbour"],"relative = a member of your family."],
+ ["I don't ___ well with my cousin; we always argue.",["get on","catch up","hang out","bump into"],"get on (well) with = have a good relationship."]],
+v4:[["Many families live in the ___ and drive into the city centre to work.",["suburbs","traffic","pavement","roundabout"],"suburbs = home areas on the edge of a city."],
+ ["Walk on the ___, not in the road.",["pavement","roundabout","traffic","suburb"],"pavement = the path at the side of a road."],
+ ["Rush hour is the time of day with the most ___.",["traffic","countryside","pavement","roundabout"],"traffic = vehicles on the road."]],
+v5:[["Last year the number of students ___ from 200 to 350.",["increased","decreased","fell","got worse"],"200 → 350 = bigger → increased."],
+ ["The price of a bus ticket ___ from 5 to 3 riyals.",["fell","rose","increased","improved"],"5 → 3 = smaller → fell."],
+ ["My grades have ___ since I started studying with a friend; they are much better now.",["improved","decreased","fallen","got worse"],"improved = got better."]],
+v6:[["Which ___ of trainers do you like best?",["brand","receipt","refund","slogan"],"brand = a company's product name."],
+ ["The shop will ___ your money if the product is broken.",["refund","deliver","receipt","brand"],"refund (verb) = give money back."],
+ ["We ordered the furniture online and it was ___ in two days.",["delivered","exchanged","refunded","spent"],"delivered = brought to our home."]],
+v7:[["It's a relaxed party, so you can wear ___ clothes.",["casual","smart","formal","tight"],"casual = relaxed and informal."],
+ ["These jeans are too ___; I can't sit down!",["tight","loose","baggy","casual"],"tight = too small, close to the body."],
+ ["She ___ her coat because the room was warm.",["took off","tried on","put on","dressed"],"took off = removed."]],
+v8:[["This bread is very ___; it came out of the oven ten minutes ago.",["fresh","sour","spicy","old"],"fresh = recently made."],
+ ["Can you ___ the garlic in this soup? It's very strong.",["taste","hear","watch","look"],"You notice flavour with taste."],
+ ["Black coffee without sugar has a ___ taste.",["bitter","sweet","soft","spicy"],"bitter = strong, not sweet."]],
+v9:[["Don't forget to ___ the iron when you finish.",["unplug","charge","turn up","set"],"unplug = take the cable out of the wall."],
+ ["The music is too loud. Please turn it ___.",["down","up","on","in"],"turn down = make quieter."],
+ ["My laptop is dead; I forgot to ___ it last night.",["charge","unplug","turn off","set"],"charge = put power into the battery."]],
+v10:[["Copying a friend's answers in a test is ___.",["cheating","stealing","dropping","breaking"],"cheating = breaking rules to pass."],
+ ["It's ___ to say “thank you” when someone helps you.",["polite","rude","dishonest","lazy"],"polite = showing good manners."],
+ ["You will get a fine if you ___ litter in the street.",["drop","steal","cheat","break"],"drop litter = leave rubbish on the ground."]],
+v11:[["___, I found my wallet in the taxi the next day.",["Luckily","Sadly","Unfortunately","Tragically"],"Good news → Luckily."],
+ ["Ahmed and Sara got ___ last month and will marry next year.",["engaged","retired","graduated","moved"],"get engaged = agree to marry."],
+ ["My grandparents ___ house to be closer to the hospital.",["moved","changed","made","took"],"move house = go to live in a new home."]],
+v12:[["If you don't study, you may ___ the exam.",["fail","pass","attend","apply"],"fail = not succeed."],
+ ["She has a ___ in computer science from a university in Riyadh.",["degree","subject","deadline","grade"],"degree = a university qualification."],
+ ["I missed the ___, so my teacher didn't accept my essay.",["deadline","degree","subject","lecture"],"deadline = the last day to hand something in."]]
+};
+const GR=[["Present & past tenses",["g1","g3","g4","g18"]],["Perfect tenses",["g6","g7"]],["The future",["g2"]],["Conditionals",["c0","g12","g14","g23"]],["Modal verbs",["g17","g20","g15","g11"]],["The passive",["g21"]],["Relative clauses",["g10","g22"]],["Reported speech",["g25","g26"]],["Comparing & quantities",["g9","g13","g8"]],["Linking & sentence patterns",["g5","g19","g24","g16","g27"]]];
+T.push(C0);
+for(const id in MORE)T.find(t=>t.id==id).qs.push(...MORE[id]);
+
+const W=t=>T.find(x=>x.id==t);
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const mk=(t,q)=>({t:t.id,q:q[0],o:shuf(q[1]),a:q[1][0],why:q[2]});
+let S={};try{S=JSON.parse(localStorage.getItem("gvpractice")||"{}")}catch(e){}
+const save=()=>{try{localStorage.setItem("gvpractice",JSON.stringify(S))}catch(e){}};
+const totEl=document.getElementById("totDone");
+const tot=()=>{const v=Object.values(S);totEl.textContent=v.reduce((a,b)=>a+(b.c||0),0)+" / "+v.reduce((a,b)=>a+(b.n||0),0)};
+const mark=(id,ok)=>{const s=S[id]=S[id]||{};s.n=(s.n||0)+1;if(ok)s.c=(s.c||0)+1;save();tot()};
+const G=GR.flatMap(g=>g[1]).map(W),V=T.filter(t=>t.k=="v");
+
+/* Practice */
+const topicsEl=document.getElementById("topics"),pc=document.getElementById("pcard");
+let cur="all",set=[],i=0,right=0,wrong=[];
+function drawTopics(){
+ const b=t=>{const s=S[t.id]||{};return `<button data-t="${t.id}" aria-pressed="${cur==t.id}"><span>${esc(t.n)}</span><small>${s.b!=null?"best "+s.b+"/"+t.qs.length:t.qs.length+" Qs"}</small></button>`};
+ topicsEl.innerHTML=`<button data-t="all" aria-pressed="${cur=="all"}"><span><b>Mixed practice</b></span><small>20 Qs</small></button>
+ ${GR.map((g,k)=>`<h3>${esc(g[0])}</h3>${g[1].length>1?`<button data-t="grp${k}" aria-pressed="${cur=="grp"+k}"><span><b>All ${esc(g[0].toLowerCase())}</b></span><small>15 Qs</small></button>`:""}${g[1].map(id=>b(W(id))).join("")}`).join("")}<h3>Vocabulary</h3><button data-t="vall" aria-pressed="${cur=="vall"}"><span><b>All vocabulary</b></span><small>20 Qs</small></button>${V.map(b).join("")}`;
+}
+function start(t,list){
+ cur=t;i=0;right=0;wrong=[];
+ const pool=L=>shuf(L.flatMap(x=>x.qs.map(q=>mk(x,q))));
+ set=list||(t=="all"?pool(T).slice(0,20):t=="vall"?pool(V).slice(0,20):t.startsWith("grp")?pool(GR[+t.slice(3)][1].map(W)).slice(0,15):shuf(W(t).qs.map(q=>mk(W(t),q))));
+ drawTopics();ask();
+}
+function ask(){
+ const q=set[i],t=W(q.t);
+ pc.innerHTML=`<div class="meta"><span>${esc(t.n)} · ${q.q.startsWith("Find the mistake")?"Find the mistake":q.q.includes("___")?"Fill the gap":"Choose the right answer"}</span><span>Question ${i+1} of ${set.length}</span></div>
+ <div class="bar"><i style="width:${i/set.length*100}%"></i></div>
+ <p class="q">${esc(q.q)}</p><div class="opts">${q.o.map(o=>`<button data-o="${esc(o)}">${esc(o)}</button>`).join("")}</div><div id="fb"></div>`;
+}
+pc.addEventListener("click",e=>{
+ const b=e.target.closest("button");if(!b)return;
+ if(b.dataset.o!=null){
+  const q=set[i],ok=b.dataset.o===q.a;
+  pc.querySelectorAll(".opts button").forEach(x=>{x.disabled=true;if(x.dataset.o===q.a)x.classList.add("ok")});
+  if(!ok){b.classList.add("bad");wrong.push(q)}else right++;
+  mark(q.t,ok);
+  document.getElementById("fb").innerHTML=`<div class="why"><b class="${ok?"ok":"bad"}">${ok?"Correct!":"Not quite. The answer is: "+esc(q.a)}</b> ${esc(q.why)}</div>
+  <div class="row"><button class="btn" data-n="1">${i<set.length-1?"Next question":"See my score"}</button><span class="note">Think this question is wrong? Email <a href="mailto:halimfarouk@gmail.com?subject=${encodeURIComponent("Revision Hub – "+q.q.slice(0,80))}" style="color:inherit">halimfarouk@gmail.com</a></span></div>`;
+  pc.querySelector("[data-n]").focus();
+ }else if(b.dataset.n){
+  i++;if(i<set.length)return ask();
+  if(W(cur)){const s=S[cur]=S[cur]||{};s.b=Math.max(s.b||0,right);save()}
+  drawTopics();
+  pc.innerHTML=`<div class="big">${right}/${set.length}</div><p class="q" style="margin-top:12px">${right==set.length?"Excellent — full marks!":right>=set.length*.6?"Good work. Review the ones you missed.":"Keep going — read the notes, then try again."}</p>
+  <div class="row">${wrong.length?`<button class="btn" data-w="1">Try the wrong ones again (${wrong.length})</button>`:""}<button class="btn ${wrong.length?"alt":""}" data-r="1">Start again</button>${W(cur)&&W(cur).k=="g"?`<a class="btn alt" href="#notes">Read the note</a>`:""}</div>`;
+ }else if(b.dataset.r)start(cur);
+ else if(b.dataset.w)start(cur,shuf(wrong).map(q=>({...q,o:shuf(q.o)})));
+});
+topicsEl.addEventListener("click",e=>{const b=e.target.closest("button");if(b)start(b.dataset.t)});
+
+/* Notes */
+const nt=t=>`<div class="nt"><h3>${esc(t.n)}</h3><ul>${t.rule.map(r=>`<li>${esc(r)}</li>`).join("")}</ul>
+<div class="ex">${t.ex.map(x=>x.startsWith("x:")?`<div class="x">${esc(x.slice(2))}</div>`:`<div>${esc(x)}</div>`).join("")}</div>
+<p class="ar" lang="ar">${esc(t.ar)}</p><button class="btn" data-p="${t.id}">Practise this</button></div>`;
+const nl=document.getElementById("noteList");
+nl.innerHTML=GR.map(g=>`<h3 class="part">${esc(g[0])}</h3><div class="notes">${g[1].map(id=>nt(W(id))).join("")}</div>`).join("");
+nl.addEventListener("click",e=>{const b=e.target.closest("[data-p]");if(b){location.hash="practice";start(b.dataset.p);scrollTo(0,0)}});
+
+/* Word cards */
+let wf="all";
+function deck(){
+ document.getElementById("wf").innerHTML=[["all","All words"],...V.map(t=>[t.id,t.n])].map(([id,n])=>`<button data-f="${id}" aria-pressed="${wf==id}">${esc(n)}</button>`).join("");
+ document.getElementById("deck").innerHTML=V.filter(t=>wf=="all"||t.id==wf).flatMap(t=>t.words.map(w=>`<button class="fc" aria-expanded="false" data-m="${esc(w[1])}" data-x="${esc(w[2])}"><small>${esc(t.n)}</small><b>${esc(w[0])}</b><small>Tap to see the meaning</small></button>`)).join("");
+}
+document.getElementById("wf").addEventListener("click",e=>{const b=e.target.closest("button");if(b){wf=b.dataset.f;deck()}});
+document.getElementById("deck").addEventListener("click",e=>{
+ const c=e.target.closest(".fc");if(!c)return;const on=c.getAttribute("aria-expanded")=="true";
+ c.setAttribute("aria-expanded",!on);c.classList.add("on");
+ c.lastElementChild.outerHTML=on?`<small>Tap to see the meaning</small>`:`<span><span style="display:block">${esc(c.dataset.m)}</span><span class="ex">${esc(c.dataset.x)}</span></span>`;
+});
+deck();
+
+/* Reading */
+let rc="r1";
+const rq=(q,n,pre)=>`<div class="mq"><p><b>${n+1}.</b> ${esc(q.q)}</p><div class="opts">${q.o.map(o=>`<button data-${pre}="${n}" data-o="${esc(o)}">${esc(o)}</button>`).join("")}</div><div class="fb"></div></div>`;
+const rtext=r=>`<div class="text"><h3>${esc(r.n)}</h3>${r.text.map(p=>`<p>${esc(p)}</p>`).join("")}</div>`;
+let RQ=[];
+function reading(){
+ const r=R.find(x=>x.id==rc);RQ=r.qs.map(q=>({t:r.id,q:q[0],o:shuf(q[1]),a:q[1][0],why:q[2]}));
+ document.getElementById("rf").innerHTML=R.map(x=>`<button data-r="${x.id}" aria-pressed="${x.id==rc}">${esc(x.n)}</button>`).join("");
+ document.getElementById("rbox").innerHTML=rtext(r)+`<div>${RQ.map((q,n)=>rq(q,n,"rq")).join("")}<div class="row"><button class="btn alt" id="rre">Start again</button></div></div>`;
+}
+document.getElementById("rf").addEventListener("click",e=>{const b=e.target.closest("button");if(b){rc=b.dataset.r;reading()}});
+document.getElementById("rbox").addEventListener("click",e=>{
+ if(e.target.id=="rre")return reading();
+ const b=e.target.closest("[data-rq]");if(!b||b.disabled)return;
+ const q=RQ[b.dataset.rq],ok=b.dataset.o===q.a,d=b.closest(".mq");
+ d.querySelectorAll("button").forEach(x=>{x.disabled=true;if(x.dataset.o===q.a)x.classList.add("ok")});
+ if(!ok)b.classList.add("bad");mark(q.t,ok);
+ d.querySelector(".fb").innerHTML=`<div class="why"><b class="${ok?"ok":"bad"}">${ok?"Correct!":"Not quite."}</b> ${esc(q.why)}</div>`;
+});
+reading();
+
+/* Writing */
+const norm=s=>s.toLowerCase().replace(/[’']/g,"'").replace(/[^a-z0-9' ]/g," ").replace(/\s+/g," ").trim();
+const wa=(w,n,pre)=>`<div class="wt"><p class="ins">${esc(w[0])}</p><p class="src">${esc(w[1])}</p><input id="${pre}${n}" aria-label="Your answer" autocomplete="off"><div class="row" style="margin-top:10px"><button class="btn" data-c="${n}" data-pre="${pre}">Check</button></div><div class="out"></div></div>`;
+document.getElementById("wA").innerHTML=WA.map((w,n)=>wa(w,n,"wa")).join("");
+function checkW(n,pre,box){
+ const w=WA[n],v=norm(document.getElementById(pre+n).value),ok=w[2].some(m=>norm(m)==v);
+ box.querySelector(".out").innerHTML=`<div class="model"><b class="${ok?"ok":"bad"}" style="color:var(--${ok?"ok":"bad"})">${ok?"Correct!":v?"Compare with the model:":"Model answer:"}</b> ${esc(w[2][0])}<br><span class="note">${esc(w[3])}</span></div>`;
+ return ok;
+}
+document.getElementById("wA").addEventListener("click",e=>{const b=e.target.closest("[data-c]");if(b)mark("w",checkW(+b.dataset.c,"wa",b.closest(".wt")))});
+document.getElementById("wB").innerHTML=WB.map((w,n)=>`<div class="wt"><h3 style="font-size:20px;margin-bottom:6px">${esc(w[0])}</h3><p class="ins">${esc(w[1])} Checklist:</p><ul>${w[2].map(c=>`<li>${esc(c)}</li>`).join("")}</ul><textarea id="wb${n}" aria-label="Your paragraph"></textarea><div class="row" style="margin-top:10px"><span class="note" id="wc${n}">0 words</span><button class="btn alt" data-m="${n}">Show a model paragraph</button></div><div class="out"></div></div>`).join("");
+document.getElementById("wB").addEventListener("input",e=>{const n=e.target.id.slice(2);const c=(e.target.value.match(/\S+/g)||[]).length;document.getElementById("wc"+n).textContent=c+" words";try{localStorage.setItem("gv-"+e.target.id,e.target.value)}catch(x){}});
+document.getElementById("wB").addEventListener("click",e=>{const b=e.target.closest("[data-m]");if(!b)return;const o=b.closest(".wt").querySelector(".out");o.innerHTML=o.innerHTML?"":`<div class="model">${esc(WB[b.dataset.m][3])}</div>`});
+WB.forEach((w,n)=>{try{const v=localStorage.getItem("gv-wb"+n);if(v){const t=document.getElementById("wb"+n);t.value=v;t.dispatchEvent(new Event("input",{bubbles:true}))}}catch(x){}});
+
+/* Mock test */
+const mb=document.getElementById("mockBox");let M=[],MW=[],MR=null,ans={},tm=null,sec=0;
+function mockIntro(){
+ clearInterval(tm);
+ mb.innerHTML=`<div class="card"><h2 class="h2">Mock test</h2><p class="lead" style="margin-top:10px">New questions every time, in four parts: 15 grammar, 12 vocabulary and 5 reading questions (one mark each), plus 3 sentences to rewrite. You have one hour. Answers appear only when you finish, like a real exam.</p>
+ <div class="row"><button class="btn" id="mgo">Start the mock test</button></div></div>`;
+ document.getElementById("mgo").onclick=mockStart;
+}
+function mockStart(){
+ const pick=(L,k)=>shuf(L.flatMap(t=>t.qs.map(q=>mk(t,q)))).slice(0,k);
+ MR=R[Math.random()*R.length|0];
+ const g=pick(G,15),v=pick(V,12),r=MR.qs.map(q=>({t:MR.id,q:q[0],o:shuf(q[1]),a:q[1][0],why:q[2]}));
+ M=[...g,...v,...r];MW=shuf(WA.map((w,n)=>n)).slice(0,3);ans={};sec=3600;
+ mb.innerHTML=`<div class="mockhead"><h2 style="font-size:28px">Mock test</h2><span class="timer" id="tmr">60:00</span></div>
+ <h3 class="sec">Part 1 · Grammar (15 marks)</h3>${g.map((q,n)=>rq(q,n,"q")).join("")}
+ <h3 class="sec">Part 2 · Vocabulary (12 marks)</h3>${v.map((q,n)=>rq(q,n+15,"q")).join("")}
+ <h3 class="sec">Part 3 · Reading (5 marks)</h3><div style="margin:12px 0">${rtext(MR)}</div>${r.map((q,n)=>rq(q,n+27,"q")).join("")}
+ <h3 class="sec">Part 4 · Writing (check yourself)</h3>${MW.map(n=>wa(WA[n],n,"mw").replace('<div class="row" style="margin-top:10px">'+`<button class="btn" data-c="${n}" data-pre="mw">Check</button></div>`,"")).join("")}
+ <div class="row"><button class="btn" id="mend">Finish and check</button><span class="note" id="left"></span></div>`;
+ document.getElementById("mend").onclick=mockEnd;left();
+ tm=setInterval(()=>{sec--;const t=document.getElementById("tmr");if(t)t.textContent=String(sec/60|0).padStart(2,"0")+":"+String(sec%60).padStart(2,"0");if(sec<=0)mockEnd()},1000);
+}
+function left(){const l=document.getElementById("left");if(l)l.textContent=(32-Object.keys(ans).length)+" questions not answered yet"}
+function mockEnd(){
+ clearInterval(tm);let sc=0;
+ mb.querySelectorAll(".mq").forEach((d,n)=>{const q=M[n],a=ans[n],ok=a===q.a;if(ok)sc++;
+  d.querySelectorAll("button").forEach(b=>{b.disabled=true;if(b.dataset.o===q.a)b.classList.add("ok");else if(b.dataset.o===a)b.classList.add("bad")});
+  d.querySelector(".fb").innerHTML=`<div class="why"><b class="${ok?"ok":"bad"}">${ok?"Correct.":a?"Wrong.":"Not answered."}</b> ${esc(q.why)}</div>`});
+ mb.querySelectorAll(".wt").forEach((d,k)=>checkW(MW[k],"mw",d));
+ const h=mb.querySelector(".mockhead");
+ h.innerHTML=`<div><div class="big">${sc}/32</div><p style="margin:6px 0 0">${sc>=27?"Excellent!":sc>=19?"Good — check the red answers below.":"Read the grammar notes, then try another mock."} Compare your writing answers with the models at the end.</p></div><button class="btn" id="again">New mock test</button>`;
+ document.getElementById("again").onclick=mockStart;
+ const e=document.getElementById("mend");if(e)e.parentElement.remove();
+ h.scrollIntoView({behavior:"smooth"});
+}
+mb.addEventListener("click",e=>{const b=e.target.closest("[data-q]");if(!b||b.disabled)return;
+ ans[b.dataset.q]=b.dataset.o;b.parentElement.querySelectorAll("button").forEach(x=>x.classList.toggle("sel",x===b));left()});
+
+/* Routing */
+const views=["practice","notes","words","reading","writing","mock"];
+function route(){
+ const v=views.includes(location.hash.slice(1))?location.hash.slice(1):"practice";
+ views.forEach(id=>document.getElementById(id).hidden=id!=v);
+ document.querySelectorAll("#nav a").forEach(a=>a.toggleAttribute("aria-current",a.getAttribute("href")=="#"+v));
+ if(v=="mock"&&!M.length)mockIntro();
+}
+addEventListener("hashchange",route);
+tot();start("all");route();
+}
+</script>
+</body>
+</html>
